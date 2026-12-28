@@ -1,0 +1,79 @@
+# The crate with the app's views, and one crate for each platform.
+[workspace]
+resolver = "3"
+members = [
+    "crates/{{crate}}",
+{{#android}}
+    "crates/{{crate}}-android",
+{{/android}}
+{{#apple}}
+    "crates/{{crate}}-apple",
+{{/apple}}
+{{#desktop}}
+    "crates/{{crate}}-desktop",
+{{/desktop}}
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+
+# All Framebind crates must have the same version. To move to another one, change it here
+# and in the build.gradle.kts files of an Android app, and use the framebind tool of that version.
+[workspace.dependencies]
+{{#android}}
+framebind-android = "={{version}}"
+{{/android}}
+{{#apple}}
+framebind-apple = "={{version}}"
+{{/apple}}
+framebind-core = "={{version}}"
+{{#desktop}}
+framebind-desktop = "={{version}}"
+{{/desktop}}
+framebind-test = "={{version}}"
+framebind-widgets = "={{version}}"
+
+{{#android}}
+# The Rust library of a debug APK: nearly as fast as a release, but with debug checks.
+[profile.android-dev]
+inherits = "dev"
+opt-level = 2
+debug-assertions = true
+overflow-checks = true
+{{/android}}
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = 3
+# Keeps paths of your machine, and so your user name, out of the finished app.
+trim-paths = "object"
+
+# Built for size, since these crates do little work in each frame. Remove an entry when the app no
+# longer uses the crate, or Cargo warns about it.
+[profile.release.package.accesskit]
+opt-level = "s"
+
+[profile.release.package.accesskit_consumer]
+opt-level = "s"
+
+[profile.release.package.framebind-host]
+opt-level = "s"
+
+[profile.release.package.framebind-widgets]
+opt-level = "s"
+{{#android}}
+
+[profile.release.package.framebind-accesskit-android]
+opt-level = "s"
+
+[profile.release.package.framebind-android]
+opt-level = "s"
+
+[profile.release.package.jni]
+opt-level = "s"
+{{/android}}

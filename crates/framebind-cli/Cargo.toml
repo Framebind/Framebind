@@ -1,0 +1,22 @@
+[package]
+name = "framebind-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# The Gradle wrapper in the app template is under Apache-2.0 only.
+license = "(MIT OR Apache-2.0) AND Apache-2.0"
+description = "The framebind tool: creates, checks, builds and runs a Framebind app by running the developer's own tools."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "cli", "sdk", "android", "build"]
+categories = ["command-line-utilities", "development-tools"]
+# These tests read files outside this crate, so they run only in the repository.
+exclude = ["tests/pins.rs", "tests/template.rs"]
+
+# No dependency: the tool runs cargo, rustup, Gradle and adb.
+[[bin]]
+name = "framebind"
+path = "src/main.rs"
+
+[lints]
+workspace = true

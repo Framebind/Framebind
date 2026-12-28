@@ -1,0 +1,15 @@
+[package]
+name = "{{crate}}-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# The app as the native library MainActivity loads, lib{{library}}.so.
+[lib]
+name = "{{library}}"
+crate-type = ["cdylib"]
+
+[dependencies]
+framebind-android.workspace = true
+{{crate}} = { path = "../{{crate}}" }

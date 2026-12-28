@@ -1,0 +1,4 @@
+# Each Gradle wrapper script needs the line endings of its system, on every checkout.
+/android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

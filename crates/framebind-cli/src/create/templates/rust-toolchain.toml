@@ -1,0 +1,16 @@
+# The Rust version Framebind {{version}} is tested with. framebind doctor checks that it is installed.
+[toolchain]
+channel = "1.101.0"
+targets = [
+{{#android}}
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+{{/android}}
+{{#ios}}
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+{{/ios}}
+{{#mac}}
+    "aarch64-apple-darwin",
+{{/mac}}
+]
