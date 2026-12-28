@@ -1,0 +1,29 @@
+[package]
+name = "framebind-plugin-connectivity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Network state for Framebind apps: whether the device is online, whether the network is metered, and its kind."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "connectivity", "network", "plugin"]
+categories = ["network-programming", "gui"]
+# Reads files outside this crate, so it runs in the repository only.
+exclude = ["tests/public_api.rs"]
+
+# Checked by the app's build. `CHANNEL` and the platform halves declare the same values.
+[package.metadata.framebind]
+kind = "plugin"
+channel = "framebind.connectivity"
+sensitive = false
+max-message = 64
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+
+[dev-dependencies]
+framebind-test = { path = "../../../crates/framebind-test" }
+
+[lints]
+workspace = true

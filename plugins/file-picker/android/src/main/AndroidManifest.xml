@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No permission: ACTION_OPEN_DOCUMENT grants read access to the one document picked. The plugin
+     takes no persistable grant. -->
+<manifest />

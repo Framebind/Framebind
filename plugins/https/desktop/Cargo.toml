@@ -1,0 +1,40 @@
+[package]
+name = "framebind-plugin-https-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The HTTPS plugin's platform half for Linux and Windows, over the system's libcurl and WinHTTP, for Framebind apps."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "https", "libcurl", "plugin"]
+categories = ["network-programming", "web-programming::http-client"]
+# These read files outside this crate, so they run in the repository only.
+exclude = ["tests/public_api.rs", "tests/loopback/", "tests/direct/"]
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-plugin-https = { path = "../rust", version = "=0.1.0" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+zeroize.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Networking_WinHttp"] }
+
+[dev-dependencies]
+# An app's allocator, for the measurement in `tests/direct`.
+framebind-host = { path = "../../../crates/framebind-host" }
+framebind-test = { path = "../../../crates/framebind-test" }
+
+# Needs a TLS server on the machine's loopback, so its tests are ignored by default.
+[[test]]
+name = "loopback"
+path = "tests/loopback/main.rs"
+
+# Measures the half beside a direct call of libcurl or WinHTTP. Empty without `--cfg framebind_lab`.
+[[test]]
+name = "direct"
+path = "tests/direct/main.rs"
+
+[lints]
+workspace = true

@@ -1,0 +1,42 @@
+[package]
+name = "framebind-plugin-connectivity-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The connectivity plugin's platform half for desktop systems, for Framebind apps."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "connectivity", "network", "plugin"]
+categories = ["network-programming", "api-bindings"]
+# Reads files outside this crate, so it runs in the repository only.
+exclude = ["tests/public_api.rs"]
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-plugin-connectivity = { path = "../rust", version = "=0.1.0" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+framebind-portal = { path = "../../../crates/framebind-portal", version = "=0.1.0" }
+futures-lite.workspace = true
+zbus.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_System_LibraryLoader",
+] }
+
+[dev-dependencies]
+framebind-test = { path = "../../../crates/framebind-test" }
+
+# One test asks the portal with `zbus` alone, on its own runtime.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { workspace = true, features = ["default-rt"] }
+
+[lints]
+workspace = true

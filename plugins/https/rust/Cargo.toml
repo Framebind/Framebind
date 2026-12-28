@@ -1,0 +1,30 @@
+[package]
+name = "framebind-plugin-https"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "A hardened HTTPS client plugin for Framebind apps: HTTPS only, allowed hosts, no redirects, a deadline, a body cap and cancellation."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "https", "http-client", "plugin"]
+categories = ["network-programming", "web-programming::http-client"]
+# Reads files outside this crate, so it runs in the repository only.
+exclude = ["tests/public_api.rs"]
+
+# Checked by the app's build. `CHANNEL` and the platform halves declare the same values.
+[package.metadata.framebind]
+kind = "plugin"
+channel = "framebind.https"
+sensitive = true
+max-message = 33619968
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+zeroize.workspace = true
+
+[dev-dependencies]
+framebind-test = { path = "../../../crates/framebind-test" }
+
+[lints]
+workspace = true

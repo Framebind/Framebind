@@ -1,0 +1,89 @@
+//! A wait that ends when a test says so.
+
+use std::sync::{MutexGuard, PoisonError};
+use std::time::Duration;
+
+use super::{ClearTimer, TimerState};
+
+#[derive(Default)]
+pub(super) struct FakeWait {
+    waits: Vec<u32>,
+    is_waiting: bool,
+    is_over: bool,
+}
+
+impl ClearTimer {
+    pub(super) fn fake_wait<'a>(
+        &'a self,
+        mut state: MutexGuard<'a, TimerState>,
+        wait_ms: u32,
+        cancels: u32,
+    ) -> MutexGuard<'a, TimerState> {
+        if let Some(fake) = &mut state.fake {
+            fake.waits.push(wait_ms);
+            fake.is_waiting = true;
+        }
+        self.changed.notify_all();
+        let waits = |state: &mut TimerState| {
+            state.is_waited_for(cancels) && state.fake.as_ref().is_some_and(|fake| !fake.is_over)
+        };
+        let mut state = self
+            .changed
+            .wait_while(state, waits)
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(fake) = &mut state.fake {
+            fake.is_over = false;
+            fake.is_waiting = false;
+        }
+        state
+    }
+
+    pub(crate) fn shorten_waits(&self, wait_ms: u32) {
+        self.lock().real_wait_ms = Some(wait_ms);
+    }
+
+    pub(crate) fn use_fake(&self) {
+        self.lock().fake = Some(FakeWait::default());
+    }
+
+    fn wait_until(&self, what: &str, is_so: impl Fn(&TimerState) -> bool) {
+        let guard = Duration::from_secs(10);
+        let (state, waited) = self
+            .changed
+            .wait_timeout_while(self.lock(), guard, |state| !is_so(state))
+            .unwrap_or_else(PoisonError::into_inner);
+        drop(state);
+        assert!(!waited.timed_out(), "{what}");
+    }
+
+    /// Every wait begun so far, once `count` of them have.
+    pub(crate) fn waits(&self, count: usize) -> Vec<u32> {
+        self.wait_until("the thread waits", |state| {
+            state.fake.as_ref().is_some_and(|f| f.waits.len() >= count)
+        });
+        let state = self.lock();
+        state.fake.as_ref().expect("checked above").waits.clone()
+    }
+
+    /// Returns once the thread sent its wake and left.
+    pub(crate) fn end_wait(&self) {
+        self.end_wait_only();
+        self.wait_until_gone();
+    }
+
+    pub(crate) fn end_wait_only(&self) {
+        self.wait_until("the thread waits", |state| {
+            state.fake.as_ref().is_some_and(|fake| fake.is_waiting)
+        });
+        self.lock().fake.as_mut().expect("checked above").is_over = true;
+        self.changed.notify_all();
+    }
+
+    pub(crate) fn has_thread(&self) -> bool {
+        self.lock().has_thread
+    }
+
+    pub(crate) fn wait_until_gone(&self) {
+        self.wait_until("the thread leaves", |state| !state.has_thread);
+    }
+}

@@ -1,0 +1,63 @@
+[package]
+name = "framebind-plugin-https-apple"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The HTTPS plugin's platform half for Apple systems, in Rust over NSURLSession, for Framebind apps."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "https", "nsurlsession", "plugin"]
+categories = ["network-programming", "web-programming::http-client"]
+# These read files outside this crate, so they run in the repository only.
+exclude = ["tests/public_api.rs", "tests/loopback/"]
+
+[package.metadata.docs.rs]
+default-target = "aarch64-apple-darwin"
+targets = []
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-plugin-https = { path = "../rust", version = "=0.1.0" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+zeroize.workspace = true
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+block2 = { workspace = true, features = ["alloc"] }
+objc2 = { workspace = true, features = ["std"] }
+objc2-foundation = { workspace = true, features = [
+    "std",
+    "block2",
+    "NSArray",
+    "NSBundle",
+    "NSData",
+    "NSDate",
+    "NSError",
+    "NSHTTPCookieStorage",
+    "NSObject",
+    "NSOperation",
+    "NSRange",
+    "NSString",
+    "NSURL",
+    "NSURLAuthenticationChallenge",
+    "NSURLCache",
+    "NSURLCredential",
+    "NSURLCredentialStorage",
+    "NSURLError",
+    "NSURLProtectionSpace",
+    "NSURLRequest",
+    "NSURLResponse",
+    "NSURLSession",
+    "NSValue",
+] }
+
+[dev-dependencies]
+framebind-test = { path = "../../../crates/framebind-test" }
+
+# Needs a TLS server on this Mac's loopback, so its tests are ignored by default.
+[[test]]
+name = "loopback"
+path = "tests/loopback/main.rs"
+
+[lints]
+workspace = true

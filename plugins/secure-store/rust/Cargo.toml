@@ -1,0 +1,35 @@
+[package]
+name = "framebind-plugin-secure-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# No `publish` key: the workspace's `publish = false` binds only the crates that inherit it.
+license.workspace = true
+description = "Keeps a Framebind app's small secrets in the platform's secure store, at a strength the app names."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "keychain", "keystore", "secrets", "plugin"]
+categories = ["authentication", "gui"]
+# Tests that read files outside this crate.
+exclude = ["tests/public_api.rs"]
+
+# The app's build checks its manifest and the platform half against this table. `max-message` is
+# `MAX_MESSAGE_BYTES` in `src/limits.rs`.
+[package.metadata.framebind]
+kind = "plugin"
+channel = "framebind.secure_store"
+sensitive = true
+max-message = 16512
+
+[dependencies]
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+# For `drop_panic_payload`.
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+# Wipes every buffer that held a secret.
+zeroize.workspace = true
+
+[dev-dependencies]
+framebind-test = { path = "../../../crates/framebind-test" }
+
+[lints]
+workspace = true

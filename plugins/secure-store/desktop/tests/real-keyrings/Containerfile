@@ -1,0 +1,13 @@
+# The real keyrings that the secure store's Linux half is tested with.
+# `keepassxc-full`: Debian's `keepassxc-minimal` is built without the Secret Service.
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    dbus-daemon dbus-broker \
+    gnome-keyring kwallet6 keepassxc-full \
+    xvfb x11vnc openbox \
+  && rm -rf /var/lib/apt/lists/*
+# The folder of the socket that `journal.pl` stands in for: dbus-broker does not start without it.
+RUN useradd --create-home tester && install -d -o tester /run/systemd/journal
+USER tester
+WORKDIR /home/tester
