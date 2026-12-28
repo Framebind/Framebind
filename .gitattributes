@@ -1,0 +1,27 @@
+# Git changes no line end on any system: tests and scripts compare and hash the stored bytes, and
+# Git for Windows would write CRLF. Later, narrower rules win.
+* -text
+
+# scripts/gen-icons.ts records hashes of these bytes, which `icons_rs_is_up_to_date` checks.
+crates/framebind-widgets/assets/lucide/*.svg text eol=lf
+crates/framebind-widgets/src/icons/mod.rs text eol=lf
+scripts/gen-icons.ts text eol=lf
+
+# The Unix script needs LF to run and the Windows script keeps the CRLF it is stored with. `-text`
+# because `text eol=crlf` would store it with LF. The template of `framebind create` embeds these
+# files byte for byte.
+android/gradlew text eol=lf
+android/gradlew.bat -text
+android/gradle/wrapper/*.jar binary
+android/gradle/wrapper/gradle-wrapper.properties text eol=lf
+crates/framebind-cli/src/create/templates/** text eol=lf
+crates/framebind-cli/src/create/templates/android/gradlew.bat -text
+crates/framebind-cli/src/create/templates/**/*.jar binary
+
+# The template of `framebind create` holds a byte-for-byte copy, which a test compares.
+apple/FramebindHost/** text eol=lf
+
+# Tests hash the HLSL and compare it with naga's output. FXC's bytecode is binary.
+crates/framebind-render/shaders/d3d/*.hlsl text eol=lf
+crates/framebind-render/shaders/d3d/manifest.txt text eol=lf
+crates/framebind-render/shaders/d3d/*.cso binary

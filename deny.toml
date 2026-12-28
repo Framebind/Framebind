@@ -1,0 +1,58 @@
+# Licence, ban, source and advisory checks with cargo-deny 0.20.2: `cargo deny check` in the
+# workspace's root. `licenses bans sources` work offline once the crates are downloaded.
+
+[graph]
+targets = [
+  "aarch64-linux-android",
+  "x86_64-linux-android",
+  "aarch64-apple-darwin",
+  "aarch64-apple-ios",
+  "aarch64-apple-ios-macabi",
+  "aarch64-apple-ios-sim",
+  "x86_64-apple-ios",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
+all-features = true
+
+[licenses]
+# The framework ships as MIT OR Apache-2.0, so no copyleft licence may enter.
+allow = ["MIT", "Apache-2.0", "ISC", "Zlib", "Unicode-3.0"]
+confidence-threshold = 0.93
+
+# Crates with `publish = false` are not checked.
+[licenses.private]
+ignore = true
+
+# The package holds a Latin fixture font (fonts/, with OFL.txt).
+[[licenses.exceptions]]
+crate = "framebind-test"
+allow = ["OFL-1.1"]
+
+# Holds accessibility code derived from the Flutter engine (THIRD-PARTY.md).
+[[licenses.exceptions]]
+crate = "framebind-apple"
+allow = ["BSD-3-Clause"]
+
+# Holds code derived from Chromium and the Flutter engine (LICENSE.chromium).
+[[licenses.exceptions]]
+crate = "framebind-accesskit-android"
+allow = ["BSD-3-Clause"]
+
+[bans]
+# Known duplicates: jni-sys, syn, thiserror, windows-link and windows-sys.
+multiple-versions = "warn"
+wildcards = "deny"
+# Lets a path-only dev-dependency pass, which cargo-deny takes for a wildcard. Packaging drops it
+# from the published manifest. A normal dependency of a published crate without a `version` still
+# fails.
+allow-wildcard-paths = true
+
+[advisories]
+yanked = "deny"
+ignore = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

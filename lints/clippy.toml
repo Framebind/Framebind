@@ -1,0 +1,13 @@
+# The function limits, for non-test code only:
+# CLIPPY_CONF_DIR=lints cargo clippy --workspace --exclude framebind-accesskit-android --no-deps --
+# -D clippy::too_many_lines -D clippy::excessive_nesting -D clippy::cognitive_complexity
+# Without `--no-deps` clippy lints the excluded vendored adapter as a path dependency.
+#
+# Not in the root's configuration: `clippy::excessive_nesting` is on by default and held off only by
+# its threshold of 0, so a threshold there would turn it on for tests too.
+#
+# clippy counts the `impl` block, an inline `mod` and the function's body as levels, so 6 allows
+# four levels of blocks below a method's body and five below a free function's.
+too-many-lines-threshold = 100
+excessive-nesting-threshold = 6
+cognitive-complexity-threshold = 25
