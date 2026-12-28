@@ -1,0 +1,3 @@
+# Not an app's manifest. The doc test of `app!(.., zero_on_free = off)` expands in this crate and
+# reads this file, which needs the line below.
+security.off.zero-on-free = "a doc test fixture of the framebind-desktop crate"
