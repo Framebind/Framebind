@@ -1,0 +1,63 @@
+//! `Debug` for the builders prints the type's name only. A builder holds the app's texts, which may
+//! be secret and must not reach a log.
+
+use std::fmt;
+
+macro_rules! name_only {
+    ($($builder:ident),+ $(,)?) => {
+        $(impl fmt::Debug for crate::$builder {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.debug_struct(stringify!($builder)).finish_non_exhaustive()
+            }
+        })+
+    };
+}
+
+// The `missing_debug_implementations` lint names a builder that is missing here.
+name_only!(
+    Avatar,
+    Button,
+    Checkbox,
+    Chip,
+    ChipRow,
+    Dialog,
+    EmptyState,
+    Expander,
+    Flex,
+    Grid,
+    Icon,
+    IconButton,
+    Illustration,
+    ImageView,
+    Labelled,
+    ListRow,
+    ListSection,
+    Notice,
+    ProgressBar,
+    Radio,
+    RadioGroup,
+    Refresh,
+    Scaffold,
+    ScrollView,
+    SearchField,
+    Segment,
+    Segmented,
+    Sidebar,
+    SidebarRow,
+    Slider,
+    Snackbar,
+    SnackbarHost,
+    Spinner,
+    SwipeRow,
+    Switch,
+    SwitchRow,
+    TabBar,
+    TabItem,
+    Text,
+    TextField,
+    TopBar,
+    WindowBar,
+    VirtualGrid,
+    VirtualList,
+    WidthLayout,
+);

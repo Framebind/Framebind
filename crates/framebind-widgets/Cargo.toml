@@ -1,0 +1,28 @@
+[package]
+name = "framebind-widgets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# The bundled Lucide icons are ISC, and those taken from Feather are MIT.
+license = "(MIT OR Apache-2.0) AND ISC AND MIT"
+description = "The theme tokens and basic widgets of Framebind: text, buttons, fields, scroll view, virtual list, dialogs and the bundled icons."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "widgets", "ui", "theme", "icons"]
+categories = ["gui"]
+# This test reads files outside the crate.
+exclude = ["tests/public_api.rs"]
+
+[dependencies]
+framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+
+[dev-dependencies]
+# The consumer panics on a malformed accessibility tree.
+accesskit.workspace = true
+accesskit_consumer.workspace = true
+framebind-render = { path = "../framebind-render" }
+framebind-text = { path = "../framebind-text" }
+framebind-test = { path = "../framebind-test" }
+
+[lints]
+workspace = true

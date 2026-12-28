@@ -1,0 +1,26 @@
+[package]
+name = "framebind-look-glass"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Published to crates.io: `publish.workspace = true` would inherit `false`.
+license.workspace = true
+description = "The Glass look for Framebind: the colours, type scale and control sizes of Apple's design language, as a theme an app installs."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "theme", "glass", "design", "ui"]
+categories = ["gui"]
+# These tests need the gallery or files outside this crate.
+exclude = ["tests/public_api.rs", "tests/tab_shell.rs"]
+
+[dependencies]
+framebind-core = { path = "../framebind-core", version = "=0.1.0", features = ["glass"] }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+
+[dev-dependencies]
+framebind-gallery = { path = "../framebind-gallery" }
+framebind-render = { path = "../framebind-render" }
+framebind-test = { path = "../framebind-test" }
+
+[lints]
+workspace = true
