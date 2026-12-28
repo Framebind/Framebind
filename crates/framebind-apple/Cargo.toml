@@ -1,0 +1,112 @@
+[package]
+name = "framebind-apple"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# The accessibility mapping has code derived from the Flutter engine (THIRD-PARTY.md), under
+# BSD-3-Clause.
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+description = "The Apple host of Framebind: the C functions the Swift shell calls to run a Framebind app on the iPhone and the Mac."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "ios", "macos", "metal", "ui"]
+categories = ["gui", "os::macos-apis"]
+# Tests that read files outside this crate.
+exclude = ["tests/autofill.rs", "tests/background.rs", "tests/capture.rs", "tests/header.rs", "tests/host_actions.rs", "tests/lab_start.rs", "tests/mac_accessibility.rs", "tests/mac_menu.rs", "tests/page_colors.rs", "tests/public_api.rs", "tests/secure_input.rs", "tests/shell_code/", "tests/text_replacement.rs", "tests/window_active.rs"]
+
+# On other targets most of the crate is left out.
+[package.metadata.docs.rs]
+default-target = "aarch64-apple-darwin"
+targets = []
+
+# A library: an app's `staticlib` links it and declares its root view with `framebind_apple::app!`.
+[lib]
+name = "framebind_apple"
+crate-type = ["rlib"]
+
+[dependencies]
+framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+zeroize.workspace = true
+
+# The accessibility tree. The element classes need the platform crates below.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+accesskit.workspace = true
+accesskit_consumer.workspace = true
+
+# The AppKit elements. The few AppKit items they need are declared in
+# `src/accessibility/appkit/system.rs`, so there is no `objc2-app-kit`.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-core-foundation = { workspace = true, features = ["std", "CFCGTypes", "objc2"] }
+objc2-foundation = { workspace = true, features = [
+    "NSArray",
+    "NSDictionary",
+    "NSObject",
+    "NSString",
+    "NSValue",
+] }
+
+# The UIKit elements.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2.workspace = true
+objc2-core-foundation = { workspace = true, features = ["std", "CFCGTypes", "objc2"] }
+objc2-foundation = { workspace = true, features = [
+    "NSArray",
+    "NSAttributedString",
+    "NSDictionary",
+    "NSNotification",
+    "NSObject",
+    "NSRange",
+    "NSString",
+    "NSValue",
+] }
+objc2-ui-kit = { workspace = true, features = [
+    "std",
+    "objc2-core-foundation",
+    "UIAccessibility",
+    "UIAccessibilityConstants",
+    "UIAccessibilityContainer",
+    "UIAccessibilityCustomAction",
+    "UIAccessibilityElement",
+    "UIAccessibilityIdentification",
+    "UIGeometry",
+    "UIResponder",
+    "UIScreen",
+    "UITextInput",
+    "UITextInputTraits",
+    "UIView",
+    "UIWindow",
+] }
+
+[features]
+# Framebind's own lab: the launch argument `--lab` and the two C functions it needs. For the
+# framework's measurements only.
+lab = ["framebind-host/lab"]
+
+[dev-dependencies]
+framebind-host = { path = "../framebind-host", features = ["lab"] }
+framebind-render = { path = "../framebind-render", features = ["lab"] }
+framebind-gallery = { path = "../framebind-gallery" }
+# `FreeSpy`, the allocator of `tests/secrets.rs`.
+framebind-test = { path = "../framebind-test" }
+
+# The tests make a `CAMetalLayer` and an `NSObject`.
+[target.'cfg(target_vendor = "apple")'.dev-dependencies]
+objc2.workspace = true
+objc2-quartz-core = { workspace = true, features = ["CALayer", "CAMetalLayer"] }
+
+# The exports run on the main thread, which the test harness does not use.
+[[test]]
+name = "secrets"
+harness = false
+
+# AppKit elements answer on the main thread only.
+[[test]]
+name = "mac_elements"
+harness = false
+
+[lints]
+workspace = true
