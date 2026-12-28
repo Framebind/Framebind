@@ -1,0 +1,321 @@
+//! PNG, through `png`: every colour type and depth, interlaced or not. An animated file shows its
+//! still picture.
+//!
+//! The package sees only the chunks that make the picture. Its parsers and inflaters for text,
+//! times and animation frames never see the file.
+
+use std::io::{self, BufRead, Read, Seek, SeekFrom};
+
+use ::png::{ColorType, DecodingError, InterlaceInfo, Transformations};
+use framebind_core::image::{ImageError, Zeroizing};
+
+use crate::budget::{Budget, FIXED_WORK_BYTES, zeroed};
+use crate::canvas::{Canvas, Samples, canvas_bytes};
+use crate::color::{ColorConversion, MAX_PROFILE_BYTES, StoredColor};
+use crate::orientation::Orientation;
+use crate::pieces::{MAX_READ_BYTES, stopped};
+
+const SIGNATURE_BYTES: usize = 8;
+/// The length and type before a chunk's data, and the checksum after it.
+const CHUNK_HEAD_BYTES: usize = 8;
+const CHUNK_TAIL_BYTES: usize = 4;
+
+/// What the package may use for a chunk it reads whole, an unpacked colour profile and an output
+/// row together. The widest row takes half of it. If a profile leaves too little for the row, the
+/// file is read again without the profile.
+const MAX_PNG_CHUNK_BYTES: usize = 256 * 1024;
+
+pub(crate) struct PngFile<'a> {
+    encoded: &'a [u8],
+    sides: (u32, u32),
+    /// Bytes per pixel in the file, at least 1, and as the package writes it.
+    stored_pixel_bytes: u64,
+    given_pixel_bytes: u64,
+    interlaced: bool,
+    orientation: Orientation,
+}
+
+struct Chunk<'a> {
+    whole: &'a [u8],
+    kind: &'a [u8; 4],
+    data: &'a [u8],
+    rest: &'a [u8],
+}
+
+impl<'a> Chunk<'a> {
+    /// `None` at the end, and for a chunk that passes it.
+    fn first(rest: &'a [u8]) -> Option<Chunk<'a>> {
+        let length = u32::from_be_bytes(*rest.first_chunk()?);
+        let length = usize::try_from(length).ok()?;
+        let whole = rest.get(..length.checked_add(CHUNK_HEAD_BYTES + CHUNK_TAIL_BYTES)?)?;
+        Some(Chunk {
+            whole,
+            kind: whole[4..].first_chunk()?,
+            data: &whole[CHUNK_HEAD_BYTES..CHUNK_HEAD_BYTES + length],
+            rest: &rest[whole.len()..],
+        })
+    }
+
+    /// Whether the package gets this chunk: critical ones, transparency, and a profile that is not
+    /// too long. The package refuses a file with an unknown critical chunk.
+    fn makes_the_picture(&self, with_profile: bool) -> bool {
+        // A capital first letter marks a critical chunk.
+        let is_critical = self.kind[0] & 0x20 == 0;
+        is_critical
+            || self.kind == b"tRNS"
+            || (with_profile && self.kind == b"iCCP" && self.data.len() <= MAX_PROFILE_BYTES)
+    }
+}
+
+impl<'a> PngFile<'a> {
+    /// Reads the header chunk and looks for an EXIF block.
+    ///
+    /// # Errors
+    ///
+    /// [`ImageError::Malformed`] when the file does not start with a header chunk.
+    pub(crate) fn open(encoded: &'a [u8]) -> Result<PngFile<'a>, ImageError> {
+        let chunks = encoded
+            .get(SIGNATURE_BYTES..)
+            .ok_or(ImageError::Malformed)?;
+        let header = Chunk::first(chunks).ok_or(ImageError::Malformed)?;
+        let (b"IHDR", Some(&fields)) = (header.kind, header.data.first_chunk::<13>()) else {
+            return Err(ImageError::Malformed);
+        };
+        let [
+            w0,
+            w1,
+            w2,
+            w3,
+            h0,
+            h1,
+            h2,
+            h3,
+            depth,
+            color,
+            _,
+            _,
+            interlace,
+        ] = fields;
+        // Channels in the file, and the most the package writes for them. It expands palettes and
+        // turns a transparent colour into an alpha channel.
+        let (stored_channels, given_channels) = match color {
+            0 => (1, 2),
+            2 => (3, 4),
+            3 => (1, 4),
+            4 => (2, 2),
+            6 => (4, 4),
+            _ => return Err(ImageError::Malformed),
+        };
+        let mut orientation = Orientation::UPRIGHT;
+        let mut rest = header.rest;
+        while let Some(chunk) = Chunk::first(rest) {
+            match chunk.kind {
+                b"eXIf" => orientation = Orientation::from_exif(chunk.data),
+                b"IEND" => {}
+                _ => {
+                    rest = chunk.rest;
+                    continue;
+                }
+            }
+            break;
+        }
+        Ok(PngFile {
+            encoded,
+            sides: (
+                u32::from_be_bytes([w0, w1, w2, w3]),
+                u32::from_be_bytes([h0, h1, h2, h3]),
+            ),
+            stored_pixel_bytes: stored_channels * u64::from(depth.div_ceil(8)),
+            given_pixel_bytes: given_channels,
+            interlaced: interlace != 0,
+            orientation,
+        })
+    }
+
+    pub(crate) fn stored_sides(&self) -> (u32, u32) {
+        self.sides
+    }
+
+    pub(crate) fn orientation(&self) -> Orientation {
+        self.orientation
+    }
+
+    /// Decodes the picture scaled to `scaled`, the target before the turn.
+    ///
+    /// # Errors
+    ///
+    /// [`ImageError::Malformed`] for a file the package refuses, and those of [`Budget::reserve`].
+    pub(crate) fn decode(
+        self,
+        scaled: (u32, u32),
+        budget: &Budget,
+    ) -> Result<(Zeroizing<Vec<u8>>, bool), ImageError> {
+        budget.reserve(
+            FIXED_WORK_BYTES
+                + self.package_bytes()
+                + self.whole_bytes()
+                + canvas_bytes(self.sides, scaled),
+        )?;
+        let mut decoded = self.decode_rows(scaled, budget, true);
+        // This limit is hit before the first row is decoded, so starting over is safe.
+        if let Err(Refusal::Package(DecodingError::LimitsExceeded)) = decoded {
+            decoded = self.decode_rows(scaled, budget, false);
+        }
+        decoded.map_err(|error| match error {
+            Refusal::Ours(error) => error,
+            Refusal::Package(error) => match (budget.check(), error) {
+                (Err(stopped), _) => stopped,
+                (Ok(()), DecodingError::LimitsExceeded) => ImageError::TooManyPixels,
+                (Ok(()), _) => ImageError::Malformed,
+            },
+        })
+    }
+
+    fn decode_rows(
+        &self,
+        scaled: (u32, u32),
+        budget: &Budget,
+        with_profile: bool,
+    ) -> Result<(Zeroizing<Vec<u8>>, bool), Refusal> {
+        let limits = ::png::Limits {
+            bytes: MAX_PNG_CHUNK_BYTES,
+        };
+        let chunks = PictureChunks::new(self.encoded, with_profile, budget);
+        let mut decoder = ::png::Decoder::new_with_limits(chunks, limits);
+        // 8 bits a sample, with palettes and transparent colours expanded.
+        decoder.set_transformations(Transformations::EXPAND | Transformations::STRIP_16);
+        let mut reader = decoder.read_info()?;
+        let (layout, stored) = match reader.output_color_type().0 {
+            ColorType::Grayscale => (Samples::Grey, StoredColor::Grey),
+            ColorType::GrayscaleAlpha => (Samples::GreyAlpha, StoredColor::Grey),
+            ColorType::Rgb => (Samples::Rgb, StoredColor::Rgb),
+            ColorType::Rgba => (Samples::Rgba, StoredColor::Rgb),
+            ColorType::Indexed => return Err(Refusal::Ours(ImageError::Malformed)),
+        };
+        let profile = reader.info().icc_profile.as_deref();
+        let colors = profile.and_then(|profile| ColorConversion::from_profile(profile, stored));
+        let mut canvas = Canvas::new(self.sides, scaled, self.orientation, colors, budget)?;
+        if self.interlaced {
+            let row_bytes = reader
+                .output_line_size(self.sides.0)
+                .ok_or(ImageError::TooManyPixels)?;
+            // Within the budget, which counts the widest pixel.
+            let mut whole = zeroed(row_bytes * self.sides.1 as usize)?;
+            let bits = 8 * layout.pixel_bytes();
+            while let Some(row) = reader.next_interlaced_row()? {
+                let InterlaceInfo::Adam7(pass) = row.interlace() else {
+                    return Err(Refusal::Ours(ImageError::Malformed));
+                };
+                ::png::expand_interlaced_row(&mut whole, row_bytes, row.data(), pass, bits);
+            }
+            reader.finish()?;
+            for row in whole.chunks_exact(row_bytes) {
+                canvas.row(row, layout)?;
+            }
+        } else {
+            while let Some(row) = reader.next_row()? {
+                canvas.row(row.data(), layout)?;
+            }
+            // Reads on to the end chunk, which finds damage after the last row.
+            reader.finish()?;
+        }
+        Ok(canvas.finish()?)
+    }
+
+    /// An upper bound of what the package holds, read in the source of `png` 0.18.1.
+    ///
+    /// Its row buffer starts at 128 KiB at most, grows by 8 KiB, and moves its rows to the front
+    /// once they start 4 rows or 128 KiB in. Beyond that place it holds up to 2 rows and 40 KiB.
+    /// The factor of 3 is for a growing vector, which doubles and keeps the old block while it
+    /// copies.
+    fn package_bytes(&self) -> u64 {
+        let row = u64::from(self.sides.0) * self.stored_pixel_bytes + 1;
+        let longest = (4 * row + 64).max(128 * 1024) + 2 * row + 48 * 1024;
+        let given_row = u64::from(self.sides.0) * self.given_pixel_bytes;
+        3 * (longest + MAX_PNG_CHUNK_BYTES as u64) + given_row
+    }
+
+    /// An interlaced picture is held whole.
+    fn whole_bytes(&self) -> u64 {
+        if self.interlaced {
+            u64::from(self.sides.0) * u64::from(self.sides.1) * self.given_pixel_bytes
+        } else {
+            0
+        }
+    }
+}
+
+enum Refusal {
+    Ours(ImageError),
+    Package(DecodingError),
+}
+
+impl From<ImageError> for Refusal {
+    fn from(error: ImageError) -> Refusal {
+        Refusal::Ours(error)
+    }
+}
+
+impl From<DecodingError> for Refusal {
+    fn from(error: DecodingError) -> Refusal {
+        Refusal::Package(error)
+    }
+}
+
+/// The file without the chunks that do not make the picture. Each read checks the budget.
+struct PictureChunks<'a> {
+    /// What is left of the signature or the current chunk.
+    current: &'a [u8],
+    rest: &'a [u8],
+    with_profile: bool,
+    budget: &'a Budget<'a>,
+}
+
+impl<'a> PictureChunks<'a> {
+    fn new(encoded: &'a [u8], with_profile: bool, budget: &'a Budget<'a>) -> PictureChunks<'a> {
+        let (current, rest) = encoded.split_at(SIGNATURE_BYTES.min(encoded.len()));
+        PictureChunks {
+            current,
+            rest,
+            with_profile,
+            budget,
+        }
+    }
+}
+
+impl BufRead for PictureChunks<'_> {
+    fn fill_buf(&mut self) -> io::Result<&[u8]> {
+        self.budget.check().map_err(|_| stopped())?;
+        while self.current.is_empty() {
+            let Some(chunk) = Chunk::first(self.rest) else {
+                break;
+            };
+            self.rest = chunk.rest;
+            if chunk.makes_the_picture(self.with_profile) {
+                self.current = chunk.whole;
+            }
+        }
+        Ok(&self.current[..self.current.len().min(MAX_READ_BYTES)])
+    }
+
+    fn consume(&mut self, amount: usize) {
+        self.current = &self.current[amount..];
+    }
+}
+
+impl Read for PictureChunks<'_> {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        let ready = self.fill_buf()?;
+        let amount = ready.len().min(out.len());
+        out[..amount].copy_from_slice(&ready[..amount]);
+        self.consume(amount);
+        Ok(amount)
+    }
+}
+
+/// The package requires `Seek` but never seeks.
+impl Seek for PictureChunks<'_> {
+    fn seek(&mut self, _: SeekFrom) -> io::Result<u64> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+}

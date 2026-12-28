@@ -1,0 +1,53 @@
+[package]
+name = "framebind-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The host code every Framebind platform shares: the app's config, the UI-thread host, the render thread, the plugin queue and the memory and font helpers the platform hosts use."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "host", "platform", "ui", "runtime"]
+categories = ["gui"]
+# These read files outside this crate, so they only run in the repository.
+exclude = ["tests/half_secrets.rs", "tests/public_api.rs"]
+
+[dependencies]
+framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+# Wipes typed text, clips and plugin payloads.
+zeroize.workspace = true
+
+# The page lock (`src/page_lock/windows.rs`).
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",               # HANDLE, which the working set's calls take (types only)
+    "Win32_System_Memory",            # VirtualLock, VirtualUnlock
+    "Win32_System_SystemInformation", # GetSystemInfo, the page size
+    "Win32_System_Threading",         # GetCurrentProcess, Get/SetProcessWorkingSetSize
+] }
+
+[features]
+# For measuring Framebind's own galleries. An app leaves it off. See "The lab" in the crate's docs.
+lab = ["framebind-render/lab"]
+
+[dev-dependencies]
+# Host tests run the widget gallery as their app.
+framebind-gallery = { path = "../framebind-gallery" }
+# The unit tests cover the lab.
+framebind-render = { path = "../framebind-render", features = ["lab"] }
+# The plugin queue's tests build a button.
+framebind-widgets = { path = "../framebind-widgets" }
+
+# For `free_spy`. Not on Android, where clippy misreads the crate's `thread_local!`.
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+framebind-test = { path = "../framebind-test" }
+
+# The render thread's Metal test makes a `CAMetalLayer`.
+[target.'cfg(target_vendor = "apple")'.dev-dependencies]
+objc2.workspace = true
+objc2-quartz-core = { workspace = true, features = ["CALayer", "CAMetalLayer"] }
+
+[lints]
+workspace = true

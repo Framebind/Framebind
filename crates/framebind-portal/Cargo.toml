@@ -1,0 +1,32 @@
+[package]
+name = "framebind-portal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The session-bus connection to the Linux desktop portal that Framebind's plugin halves and its Linux host share."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "linux", "portal", "dbus"]
+categories = ["os::linux-apis"]
+# The tests read files outside this crate, so they only run in the repository.
+exclude = ["tests/"]
+
+# On any other target the crate is empty.
+[target.'cfg(target_os = "linux")'.dependencies]
+async-executor.workspace = true
+async-io.workspace = true
+futures-lite.workspace = true
+zbus.workspace = true
+# Wipes changed copies of a notification's text.
+zeroize.workspace = true
+
+[dev-dependencies]
+framebind-test = { path = "../framebind-test" }
+
+# Sends a file descriptor, and fills a socket's queue of new connections.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rustix = { workspace = true, features = ["net"] }
+
+[lints]
+workspace = true
