@@ -1,0 +1,26 @@
+[package]
+name = "framebind-widget-pack-example"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# Only the public API of the framework, as in a widget crate outside this repository.
+[dependencies]
+framebind-core = { path = "../../crates/framebind-core", version = "=0.1.0" }
+framebind-widgets = { path = "../../crates/framebind-widgets", version = "=0.1.0" }
+framebind-plugin-demo = { path = "../../plugins/demo/rust", version = "=0.1.0" }
+
+[dev-dependencies]
+# Reads the accessibility tree.
+accesskit.workspace = true
+# Converts the theme's colours to the scene's.
+framebind-render = { path = "../../crates/framebind-render" }
+# Loads the font for the tests' `TextPainter`.
+framebind-text = { path = "../../crates/framebind-text" }
+# A test harness with a font of its own: see `src/tests/harness.rs`.
+framebind-test = { path = "../../crates/framebind-test" }
+
+[lints]
+workspace = true

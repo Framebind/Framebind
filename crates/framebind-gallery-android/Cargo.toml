@@ -1,0 +1,27 @@
+[package]
+name = "framebind-gallery-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The widget gallery as an Android app: the native library its `MainActivity` loads.
+[lib]
+name = "framebind_gallery_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+# The lab measures the gallery.
+framebind-android = { path = "../framebind-android", version = "=0.1.0", features = ["lab"] }
+framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+framebind-gallery = { path = "../framebind-gallery", version = "=0.1.0" }
+framebind-look-glass = { path = "../framebind-look-glass", version = "=0.1.0" }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+
+# Not for Android, where clippy misreads this crate's `thread_local!`.
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+framebind-test = { path = "../framebind-test", version = "=0.1.0" }
+
+[lints]
+workspace = true

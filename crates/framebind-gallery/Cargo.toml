@@ -1,0 +1,37 @@
+[package]
+name = "framebind-gallery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+# `lab` adds the frame report that the Lab page shows.
+framebind-core = { path = "../framebind-core", version = "=0.1.0", features = ["lab"] }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+framebind-motion = { path = "../framebind-motion", version = "=0.1.0" }
+framebind-plugin-demo = { path = "../../plugins/demo/rust", version = "=0.1.0" }
+framebind-plugin-live-update = { path = "../../plugins/live-update/rust", version = "=0.1.0" }
+framebind-plugin-https = { path = "../../plugins/https/rust", version = "=0.1.0" }
+framebind-plugin-connectivity = { path = "../../plugins/connectivity/rust", version = "=0.1.0" }
+framebind-plugin-file-picker = { path = "../../plugins/file-picker/rust", version = "=0.1.0" }
+framebind-plugin-notifications = { path = "../../plugins/notifications/rust", version = "=0.1.0" }
+framebind-plugin-secure-store = { path = "../../plugins/secure-store/rust", version = "=0.1.0" }
+framebind-settings = { path = "../framebind-settings", version = "=0.1.0" }
+framebind-widget-pack-example = { path = "../../examples/widget-pack", version = "=0.1.0" }
+unicode-segmentation.workspace = true
+# The URL of an HTTPS request is a `Zeroizing<String>`.
+zeroize.workspace = true
+
+[dev-dependencies]
+accesskit.workspace = true
+accesskit_consumer.workspace = true
+# With `glass` the scenes hold real glass surfaces and not their solid fallback.
+framebind-core = { path = "../framebind-core", features = ["glass"] }
+framebind-render = { path = "../framebind-render" }
+framebind-text = { path = "../framebind-text" }
+framebind-test = { path = "../framebind-test" }
+
+[lints]
+workspace = true
