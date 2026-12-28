@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For builds that measure the HTTPS plugin: trusts the test server's certificate, for localhost
+     only. The build adds this file when it is given that certificate. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">localhost</domain>
+        <trust-anchors>
+            <certificates src="@raw/lab_https_ca"/>
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

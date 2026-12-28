@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown when the app cannot start. An app can replace each with a string of the same name. -->
+    <string name="vulkan_unsupported">This phone\'s graphics driver is not supported yet.</string>
+    <string name="font_missing">Could not load the system font.</string>
+    <string name="app_failed">The app couldn\'t start on this phone.</string>
+</resources>

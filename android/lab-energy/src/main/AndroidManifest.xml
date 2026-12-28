@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test Lab needs an app APK. KILL_BACKGROUND_PROCESSES ends the gallery between runs, and the
+     queries make the gallery and twins visible to the test. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
+    <queries>
+        <package android:name="dev.framebind.gallery" />
+        <package android:name="dev.framebind.composetwin" />
+        <package android:name="dev.framebind.fluttertwin" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="Framebind Lab Energy">
+
+        <!-- Put in front so that the gallery is in the background when it is killed. -->
+        <activity
+            android:name=".LabActivity"
+            android:exported="false" />
+    </application>
+
+</manifest>

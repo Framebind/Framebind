@@ -1,0 +1,57 @@
+[package]
+name = "framebind-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Published to crates.io: the workspace's `publish = false` holds only for crates that inherit it.
+license.workspace = true
+description = "The Android host of Framebind: the JNI entry points and the UI-thread host that run a Framebind app in an Android activity."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "android", "jni", "ui", "host"]
+categories = ["os::android-apis", "gui"]
+# Reads files outside this crate.
+exclude = ["tests/public_api.rs"]
+
+# Elsewhere most of the crate is left out.
+[package.metadata.docs.rs]
+default-target = "aarch64-linux-android"
+targets = []
+
+# An app's `cdylib` links this library and exports its JNI entry points.
+[lib]
+name = "framebind_android"
+crate-type = ["rlib"]
+
+[dependencies]
+# Not Android-only, so the accessibility tests run on every machine.
+accesskit.workspace = true
+# A fork of `accesskit_android` 0.10.0 with that library name. Its PATCHES.md lists the changes. It
+# re-exports the workspace's jni as `accesskit_android::jni`.
+# (MIT OR Apache-2.0) AND BSD-3-Clause.
+framebind-accesskit-android = { path = "../../vendor/accesskit_android", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+# Dead keys: an accent and a letter compose under NFC.
+unicode-normalization.workspace = true
+# Wipes keyboard text and its copies once they have crossed JNI.
+zeroize.workspace = true
+
+[features]
+# For Framebind's own lab: the system property `debug.framebind.renderer`. Without it the host has
+# no code that reads the property.
+lab = ["framebind-host/lab"]
+
+[dev-dependencies]
+framebind-gallery = { path = "../framebind-gallery" }
+framebind-widgets = { path = "../framebind-widgets" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni.workspace = true
+ndk.workspace = true
+ndk-sys.workspace = true
+
+[lints]
+workspace = true

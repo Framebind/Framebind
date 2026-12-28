@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The platform has no DayNight theme without an action bar. The window background shows only
+         before the first frame and in the recent apps. DayNight keeps it dark on a dark system. -->
+    <style name="Theme.Gallery" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

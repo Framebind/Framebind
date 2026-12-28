@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app declares its own subclass of HostActivity. ClipClearReceiver clears a sensitive clip
+     when its alarm fires. It is not exported, so only the host's own PendingIntent reaches it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="dev.framebind.host.ClipClearReceiver"
+            android:exported="false" />
+    </application>
+</manifest>
