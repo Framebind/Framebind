@@ -1,0 +1,4 @@
+# cargo-fuzz needs a nightly compiler. The framework itself uses ../rust-toolchain.toml.
+[toolchain]
+channel = "nightly-2026-11-15"
+profile = "minimal"
