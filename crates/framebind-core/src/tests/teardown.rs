@@ -1,0 +1,71 @@
+//! The runtime drops the clock, the plugin side and the UI channel inbox, with the user closures
+//! they hold, while it is current. The app declares its own clones before the runtime, so they drop
+//! first.
+
+use std::cell::Cell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
+
+use super::painter;
+use crate::plugin::Channel;
+use crate::{App, BuildCx, Signal, after, signal, ui_channel};
+
+/// Reads a signal of its app when it drops, which panics when no runtime is current. `ran` records
+/// that the read worked.
+struct ReadsTheRuntimeOnDrop {
+    probe: Signal<u8>,
+    ran: Rc<Cell<Option<bool>>>,
+}
+
+impl Drop for ReadsTheRuntimeOnDrop {
+    fn drop(&mut self) {
+        let probe = self.probe;
+        let read = catch_unwind(AssertUnwindSafe(|| probe.try_get()));
+        self.ran.set(Some(read.is_ok()));
+    }
+}
+
+const TEARDOWN: Channel = Channel::plain("test.teardown");
+
+#[test]
+fn the_clock_the_plugin_side_and_the_inbox_drop_their_closures_while_the_runtime_is_current() {
+    let timer = Rc::new(Cell::new(None));
+    let listener = Rc::new(Cell::new(None));
+    let receiver = Rc::new(Cell::new(None));
+    let ran = (timer.clone(), listener.clone(), receiver.clone());
+    let mut app = App::new(painter(), move || {
+        move |cx: &mut BuildCx| {
+            let probe = signal(0u8);
+            let guard = |ran: &Rc<Cell<Option<bool>>>| ReadsTheRuntimeOnDrop {
+                probe,
+                ran: ran.clone(),
+            };
+            let in_timer = guard(&ran.0);
+            // Waits in the clock until the app drops.
+            after(u32::MAX, move || drop(in_timer));
+            let in_listener = guard(&ran.1);
+            TEARDOWN.listen(move |_, _| {
+                let _ = &in_listener;
+            });
+            let in_receiver = guard(&ran.2);
+            let _sender = ui_channel(move |_: u8| {
+                let _ = &in_receiver;
+            });
+            cx.element()
+        }
+    });
+    app.set_viewport(100, 100, 1.0);
+    assert!(app.frame(0).is_some());
+    let states = || (timer.get(), listener.get(), receiver.get());
+    assert_eq!(
+        states(),
+        (None, None, None),
+        "each closure lives until the app drops"
+    );
+
+    drop(app);
+
+    assert_eq!(timer.get(), Some(true), "the clock's timer");
+    assert_eq!(listener.get(), Some(true), "the plugin side's listener");
+    assert_eq!(receiver.get(), Some(true), "the inbox's receiver");
+}
