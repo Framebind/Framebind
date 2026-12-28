@@ -1,0 +1,85 @@
+[package]
+name = "framebind-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The renderer of Framebind: the scene display list, the GPU instance types, the Vulkan backend, on Apple targets the Metal backend and on Windows the Direct3D 11 backend."
+repository = "https://github.com/Framebind/Framebind"
+readme = "README.md"
+keywords = ["framebind", "renderer", "vulkan", "metal", "gpu"]
+categories = ["rendering::graphics-api", "graphics"]
+# Reads files outside this crate.
+exclude = ["tests/public_api.rs"]
+
+[dependencies]
+bytemuck.workspace = true
+# Wipes glyphs, pictures and scenes before their memory is freed.
+zeroize.workspace = true
+
+# The Vulkan backend. iOS and Mac Catalyst build without it.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+ash.workspace = true
+
+# The Metal backend.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+objc2.workspace = true
+objc2-foundation = { workspace = true, features = ["NSError", "NSString"] }
+# `objc2-core-foundation` is needed for `GPUStartTime` and `GPUEndTime` of a command buffer.
+objc2-metal = { workspace = true, features = [
+  "MTLAllocation",
+  "MTLBlitCommandEncoder",
+  "MTLBuffer",
+  "MTLCommandBuffer",
+  "MTLCommandEncoder",
+  "MTLCommandQueue",
+  "MTLDevice",
+  "MTLDrawable",
+  "MTLEvent",
+  "MTLGPUAddress",
+  "MTLLibrary",
+  "MTLPixelFormat",
+  "MTLRenderCommandEncoder",
+  "MTLRenderPass",
+  "MTLRenderPipeline",
+  "MTLResource",
+  "MTLSampler",
+  "MTLTexture",
+  "MTLTypes",
+  "MTLVertexDescriptor",
+  "objc2-core-foundation",
+] }
+objc2-quartz-core = { workspace = true, features = [
+  "CALayer",
+  "CAMetalLayer",
+  "objc2-metal",
+] }
+
+# The Direct3D 11 backend.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_System_Threading", # `WaitForSingleObjectEx`, for the swap chain's waitable object
+] }
+
+[features]
+# The glass pass. Without it, `Scene::push_glass` still exists and draws each surface's fallback.
+# Turned on by the `glass` feature of `framebind-core`.
+glass = []
+# Measurements and checks for Framebind's own development. An app leaves it off. Even with it, a
+# config has to allow them with `RendererConfig::with_lab_override`.
+lab = []
+
+[build-dependencies]
+naga = { workspace = true, features = ["wgsl-in", "spv-out", "msl-out"] }
+
+[dev-dependencies]
+# `hlsl-out` is for the test that writes `shaders/d3d/*.hlsl`.
+naga = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
+
+[lints]
+workspace = true
