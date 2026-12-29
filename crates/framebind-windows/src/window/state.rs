@@ -92,6 +92,13 @@ pub(crate) trait WindowCalls: InputReads {
         &NoTextServices
     }
 
+    /// Takes the input method from the window, or gives it back. False when Windows refuses.
+    /// **Sends messages.**
+    fn attach_input_method(&self, attach: bool) -> bool {
+        let _ = attach;
+        true
+    }
+
     /// Posts `WM_CLOSE`, whose turn carries out a held close.
     fn post_close(&self) {}
 
@@ -197,6 +204,8 @@ pub(crate) struct WindowState<C> {
     page: Cell<Option<Rgba>>,
     /// The process's exit code, once the window is closed.
     exit: Cell<Option<i32>>,
+    /// Set by a panic in the client's code. Its state is not trusted from then on.
+    has_panicked: Cell<bool>,
     cursor: Cell<CursorPlace>,
     /// The dark title bar the client asks for, and the one set last.
     title: Cell<(Option<bool>, Option<bool>)>,
@@ -204,6 +213,10 @@ pub(crate) struct WindowState<C> {
     clipboard: ClipboardService,
     /// What the text services were told last.
     told: Cell<TsfFocus>,
+    /// The window has the keyboard's focus.
+    focused: Cell<bool>,
+    /// The window's input method was taken away for a secret field.
+    method_taken: Cell<bool>,
     /// The window has moved since the text services' work was last taken.
     moved: Cell<bool>,
     manipulation: Cell<Manipulation>,
@@ -230,11 +243,14 @@ impl<C: WindowCalls> WindowState<C> {
             background: RefCell::new(Background::new()),
             page: Cell::new(None),
             exit: Cell::new(None),
+            has_panicked: Cell::new(false),
             cursor: Cell::new(CursorPlace::new()),
             title: Cell::new((None, None)),
             energy_saver: Cell::new(EnergySaver::default()),
             clipboard: ClipboardService::new(calls.clipboard().window()),
             told: Cell::new(TsfFocus::Nothing),
+            focused: Cell::new(false),
+            method_taken: Cell::new(false),
             moved: Cell::new(false),
             manipulation: Cell::new(Manipulation::new()),
             a11y_owed: Cell::new(false),
@@ -249,6 +265,10 @@ impl<C: WindowCalls> WindowState<C> {
     pub(crate) fn message(&self, msg: u32, wparam: usize, lparam: isize) -> Option<isize> {
         #[cfg(test)]
         super::seen::note(msg, lparam);
+        if matches!(msg, WM_SETFOCUS | WM_KILLFOCUS) {
+            self.focused.set(msg == WM_SETFOCUS);
+            self.serve_input_method();
+        }
         if let Some(answer) = self.system_message(msg, wparam, lparam) {
             return answer;
         }
@@ -386,6 +406,7 @@ impl<C: WindowCalls> WindowState<C> {
     ) -> Option<T> {
         let done = guard_callback(&*self.errors, entry, None, || Some(body(self)));
         if done.is_none() {
+            self.has_panicked.set(true);
             guard_callback(&*self.errors, entry, (), || {
                 self.close_with(Some(DISPATCH_PANIC_EXIT_CODE));
             });
@@ -718,6 +739,7 @@ impl<C: WindowCalls> WindowState<C> {
     /// `E_FAIL`, and the window closes at its next message, not inside the text services' call.
     pub(crate) fn store_method(&self, body: impl FnOnce() -> i32) -> i32 {
         guard_callback(&*self.errors, STORE_ENTRY, None, || Some(body())).unwrap_or_else(|| {
+            self.has_panicked.set(true);
             self.close_later(DISPATCH_PANIC_EXIT_CODE);
             E_FAIL
         })
@@ -782,6 +804,8 @@ impl<C: WindowCalls> WindowState<C> {
             },
             Err(_) => return,
         };
+        // Before the text services' own focus moves, so that theirs is the last word.
+        self.serve_input_method();
         if work.is_empty() {
             return;
         }
@@ -798,6 +822,22 @@ impl<C: WindowCalls> WindowState<C> {
         }
         if let Some(notices) = work.notices {
             port.notify(notices);
+        }
+    }
+
+    /// Takes the window's input method away while a secret field has the keyboard's focus, and gives
+    /// it back otherwise. A step that Windows refuses is tried again at the next turn.
+    fn serve_input_method(&self) {
+        let take = self.focused.get()
+            && match self.client.try_borrow() {
+                Ok(client) => client
+                    .as_ref()
+                    .is_some_and(|client| client.text_focus() == TsfFocus::Secret),
+                // Asked again once the client has returned.
+                Err(_) => return,
+            };
+        if take != self.method_taken.get() && self.calls.attach_input_method(!take) {
+            self.method_taken.set(take);
         }
     }
 
@@ -853,8 +893,8 @@ impl<C: WindowCalls> WindowState<C> {
                 self.pump();
                 self.deliver(WindowEvent::Tick);
             }
-            // No tick would ever come, so the window could not draw.
-            VsyncNews::Ended => self.close_with(Some(DISPATCH_PANIC_EXIT_CODE)),
+            // No tick would ever come, so the window could not draw. The app is sound and saves.
+            VsyncNews::Ended => self.close_with(Some(LOOP_FAILED_EXIT_CODE)),
         }
     }
 
@@ -951,6 +991,8 @@ impl<C: WindowCalls> WindowState<C> {
                 answer
             };
             self.carry_out(answer);
+            // The action can focus a secret field, and the next message can be a key.
+            self.serve_text();
             self.serve_accessibility();
         }
         self.run_held();
@@ -963,6 +1005,8 @@ impl<C: WindowCalls> WindowState<C> {
     /// Closes the client, then everything that needs the window, then the window itself.
     fn close_path(&self, code: Option<i32>, destroy: bool) {
         if self.close_client(HeldClose { code, destroy }) {
+            // The client is gone, so this gives a taken input method back.
+            self.serve_input_method();
             self.calls.text_services().end();
             // UI Automation's providers hold the adapter's tree and not the window.
             self.calls.accessibility().end();
@@ -987,13 +1031,16 @@ impl<C: WindowCalls> WindowState<C> {
                 return false;
             }
         };
-        let Some(client) = taken else {
+        let Some(mut client) = taken else {
             return false;
         };
         if close.destroy {
             self.calls.show(ShowAs::Hidden);
         }
         let closed = guard_callback(&*self.errors, CLOSE_ENTRY, DISPATCH_PANIC_EXIT_CODE, || {
+            if self.has_panicked.get() {
+                client.panicked();
+            }
             client.close()
         });
         self.exit.set(Some(close.code.unwrap_or(closed)));

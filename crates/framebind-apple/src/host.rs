@@ -96,6 +96,17 @@ impl SurfaceWindow for LayerWindow {
 
 type Accessibility = AppleAccessibility<PlatformPort>;
 
+/// A new Mac window's content where the app sets only the smallest size. The same as
+/// `initialContentSize` in `HostWindow.swift`.
+const MAC_WINDOW_DP: (u32, u32) = (960, 720);
+
+/// What the app asked for its Mac window's content, in dp. `None` leaves it to the shell.
+#[derive(Clone, Copy)]
+struct WindowSizes {
+    start: Option<(u32, u32)>,
+    smallest: Option<(u32, u32)>,
+}
+
 pub(crate) struct AppleHost {
     core: HostCore,
     surface: SurfaceSlot<LayerWindow>,
@@ -126,6 +137,7 @@ pub(crate) struct AppleHost {
     held_copy: Option<String>,
     /// `None` until `framebind_host_set_device`, which counts as not an iPhone.
     device_iphone: Option<bool>,
+    window: WindowSizes,
     #[cfg(any(test, feature = "lab"))]
     lab: Option<LabRun>,
     /// A test's answer to [`AppleHost::on_iphone`].
@@ -133,6 +145,17 @@ pub(crate) struct AppleHost {
     iphone_override: Option<bool>,
     info: Log,
     errors: Log,
+}
+
+#[cfg(target_os = "macos")]
+impl AppleHost {
+    /// The app quits: tells it that it is not shown any more, then gives it its last call
+    /// ([`HostCore::window_closes`]). A panic on the way there leaves that call out: the app could
+    /// save a half-changed state over a good file.
+    pub(crate) fn window_closes(&mut self) {
+        self.foreground(false);
+        self.core.window_closes();
+    }
 }
 
 impl Drop for AppleHost {
@@ -214,6 +237,10 @@ pub(crate) fn create_with(
         info("warning=FontWorkerUnavailable");
     }
     let curve = fling_curve(config.fling_curve());
+    let window = WindowSizes {
+        start: config.__window_size_or(MAC_WINDOW_DP),
+        smallest: config.min_window_size_dp(),
+    };
     let mut core = init_guarded(&errors, || {
         // The shell has no plugins of its own. A call on a channel with no platform half is
         // answered `Missing` at once.
@@ -247,6 +274,7 @@ pub(crate) fn create_with(
         traits: None,
         held_copy: None,
         device_iphone: None,
+        window,
         #[cfg(any(test, feature = "lab"))]
         lab: None,
         #[cfg(test)]
@@ -259,6 +287,22 @@ pub(crate) fn create_with(
 }
 
 impl AppleHost {
+    /// The start size of the window's content, or the smallest one, if the app asked for it.
+    pub(crate) fn window_size(&self, smallest: bool) -> Option<WireRect> {
+        let asked = if smallest {
+            self.window.smallest
+        } else {
+            self.window.start
+        };
+        // At most 4,096, which an `f32` holds exactly.
+        asked.map(|(width, height)| WireRect {
+            x: 0.0,
+            y: 0.0,
+            w: width as f32,
+            h: height as f32,
+        })
+    }
+
     pub(crate) fn log_error(&self, line: &str) {
         (self.errors)(line);
     }
@@ -360,7 +404,9 @@ impl AppleHost {
         let drawn = catch_unwind(AssertUnwindSafe(|| {
             self.core.frame(now_ns, &mut self.accessibility)
         }));
-        // Also after a panic of the app's code, so that the cover's wait ends.
+        // Also after a panic of the app's code: a choice for a capture holds in this frame, one that
+        // a timer made in it too, and the cover's wait ends.
+        self.follow_capture_choice();
         self.cover.frame_asked(now_ns, self.core.presented_frames());
         // A wait with no end is for a new renderer, and no frame of this one ends it.
         let wanted = drawn.unwrap_or_else(|panic| resume_unwind(panic))
@@ -471,6 +517,7 @@ impl AppleHost {
         }));
         // The layer is gone, on a panic too. This ends the swipe and clears the width.
         self.detach_layer();
+        self.follow_capture_choice();
         self.cover.drew(self.core.app().shows_secret());
         let completed = left.unwrap_or_else(|payload| resume_unwind(payload));
         if completed {
@@ -489,6 +536,7 @@ impl AppleHost {
                 0
             };
         };
+        self.follow_capture_choice();
         let renderer = RendererState {
             alive: self.core.presented_frames() != u64::MAX,
             away: self.surface.is_away(),
@@ -1061,13 +1109,12 @@ impl AppleHost {
 
     /// Whether the screen is recorded, mirrored or shared. True when it changed.
     pub(crate) fn set_captured(&mut self, captured: bool) -> bool {
-        // Before the app hears of it, so a panic in its code leaves the cover up and the frame
-        // wanted.
-        let hiding = self.core.capture_hiding();
-        let submitted = self.core.submitted_frames();
-        if !self.cover.capture(captured, hiding, submitted) {
+        if captured == self.cover.hears_a_capture() {
             return false;
         }
+        // Before the app hears of it, so a panic in its code leaves the cover up and the frame
+        // wanted.
+        self.tell_cover(captured);
         self.core.want_frame();
         (self.info)(if captured {
             "screen_captured=true"
@@ -1076,6 +1123,16 @@ impl AppleHost {
         });
         self.core.screen_captured(captured);
         true
+    }
+
+    /// Tells the cover what the app hides in a capture now. The app may change it in any call.
+    fn follow_capture_choice(&mut self) {
+        self.tell_cover(self.cover.hears_a_capture());
+    }
+
+    fn tell_cover(&mut self, captured: bool) {
+        let (hiding, unmasked) = (self.core.capture_hiding(), self.core.last_unmasked_frame());
+        self.cover.capture(captured, hiding, unmasked);
     }
 
     /// The page colour of a theme, red in the top byte and alpha in the low one.

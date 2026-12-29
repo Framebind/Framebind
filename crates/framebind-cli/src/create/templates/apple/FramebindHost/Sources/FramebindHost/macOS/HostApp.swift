@@ -29,6 +29,9 @@ class HostApp: NSObject, NSApplicationDelegate {
     /// Rust keeps only its address, so it is released after the host has ended.
     private var accessibilityHook: AccessibilityHook?
     private var layerAttached = false
+    /// The layer is attached only then: a subclass may size the window as the app launches, and a
+    /// frame drawn before would leave a drawable of a size that no later frame uses.
+    private var launchEnded = false
     /// What the last `config` call sent.
     private var configuredScale: CGFloat = 0
     private var configuredDark = false
@@ -54,7 +57,10 @@ class HostApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let session = HostSession()
         self.session = session
-        let window = HostWindow(title: Self.appName)
+        let window = HostWindow(
+            title: Self.appName,
+            start: session.windowSize(smallest: false),
+            smallest: session.windowSize(smallest: true))
         self.window = window
         if session.hasHost {
             let view = makeHostView(session)
@@ -77,6 +83,10 @@ class HostApp: NSObject, NSApplicationDelegate {
         // A window that is not on the screen is neither key nor main.
         syncWindowActive()
         NSApplication.shared.activate()
+        DispatchQueue.main.async { [weak self] in
+            self?.launchEnded = true
+            self?.hostView?.reportLayout()
+        }
     }
 
     /// The About panel does not count as a window here.
@@ -357,7 +367,7 @@ class HostApp: NSObject, NSApplicationDelegate {
             if session.resize(widthPixels: widthPixels, heightPixels: heightPixels) { driver.drawNow() }
             return
         }
-        guard widthPixels > 0, heightPixels > 0 else { return }
+        guard launchEnded, widthPixels > 0, heightPixels > 0 else { return }
         sendConfig(session, hostView, scale: scale)
         hostView.pageIsDark = session.pageIsDark
         layerAttached = session.attach(

@@ -65,7 +65,9 @@ mod animation;
 mod announce;
 mod app;
 mod autofill;
+mod blocks;
 mod canvas;
+mod capture_hiding;
 mod cursor;
 mod density;
 mod editable;
@@ -96,6 +98,7 @@ mod ui_channel;
 mod unwind;
 mod view;
 mod warnings;
+mod window_close;
 mod window_request;
 mod window_size;
 
@@ -116,6 +119,7 @@ pub use canvas::{
     MAX_PAINTER_IMAGES, MAX_PAINTER_TEXT_CHARS, MAX_PAINTER_TEXTS, MAX_POLYLINE_POINTS, PaintRect,
     Painter,
 };
+pub use capture_hiding::CaptureHiding;
 pub use cursor::Cursor;
 pub use density::Density;
 pub use editable::{EditColors, EditGeometry, Editable};
@@ -167,6 +171,7 @@ pub use ui_channel::{
 };
 pub use view::{BuildCx, Env, Image, ImageFit, ImageState, View, provide};
 pub use warnings::{Warning, warn};
+pub use window_close::{CloseHold, MAX_CLOSE_WAIT_MS, on_window_close};
 pub use window_request::{
     ButtonLayout, MAX_SIDE_BUTTONS, MAX_WINDOW_REQUESTS, ResizeEdge, WindowButton, WindowFrame,
     WindowRequest,

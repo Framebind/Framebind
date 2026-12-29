@@ -39,6 +39,7 @@ mod accessibility;
 mod back;
 mod background;
 mod capture;
+mod capture_choice;
 mod clipboard;
 mod display;
 mod fonts;
@@ -125,6 +126,9 @@ enum BoxClick {
 
 thread_local! {
     static APP_MODE: Cell<AppMode> = const { Cell::new(AppMode::Declared) };
+    /// What a [`code_app`] reads from its settings while it is built.
+    static CODE_STORED: Cell<Option<framebind_host::CaptureHiding>> = const { Cell::new(None) };
+    static CODE_ENV: Cell<Option<framebind_core::Env>> = const { Cell::new(None) };
     static ENV_FLING: Cell<Option<Signal<FlingConfig>>> = const { Cell::new(None) };
     /// True for an entry, false for an exit.
     static HOVER_LOG: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
@@ -147,6 +151,10 @@ fn code_app(hiding: framebind_host::CaptureHiding, panics: bool) -> AppConfig {
     AppConfig::new(move || {
         move |cx: &mut BuildCx| {
             let hidden = cx.env().secrets_hidden;
+            CODE_ENV.set(Some(cx.env()));
+            if let Some(stored) = CODE_STORED.get() {
+                cx.env().hide_in_capture.set(stored);
+            }
             if panics {
                 effect(move || assert!(!hidden.get(), "the app's mistake"));
             }

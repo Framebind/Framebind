@@ -872,9 +872,9 @@ impl BuildCx<'_> {
             let mut tree = self.tree.borrow_mut();
             let tree = &mut *tree;
             if let Some(element) = tree.elements.get_mut(e) {
-                std::mem::swap(&mut element.text_input, &mut slot);
-                std::mem::swap(&mut element.on_ime_action, &mut on_action);
-                std::mem::swap(&mut element.on_menu, &mut on_menu);
+                std::mem::swap(&mut element.rare.text_input, &mut slot);
+                std::mem::swap(&mut element.rare.on_ime_action, &mut on_action);
+                std::mem::swap(&mut element.rare.on_menu, &mut on_menu);
                 // A text input is a node of its own kind to accessibility.
                 tree.a11y_dirty = true;
                 // A fill meant for the old input does not reach the new one.

@@ -28,7 +28,7 @@ pub(crate) const WARN_OPAQUE_UNAVAILABLE: &str = "OpaquePipelineFailed";
 /// The device could not give its depth mode, so the opaque path keeps paint order with runs. Also
 /// reported when the lab asked for depth on a device without it.
 #[cfg_attr(
-    all(not(test), target_os = "ios"),
+    target_os = "ios",
     expect(dead_code, reason = "on iOS no backend draws these stages")
 )]
 pub(crate) const WARN_DEPTH_UNAVAILABLE: &str = "DepthModeFailed";
