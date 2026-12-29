@@ -27,7 +27,7 @@ the scope it was made in lives.
 | Platform | Half |
 | --- | --- |
 | Android | The Kotlin class `dev.framebind.plugin.connectivity.ConnectivityPlugin`, published as `dev.framebind:plugin-connectivity` |
-| iPhone, Mac Catalyst, macOS | `framebind-plugin-connectivity-apple` |
+| iPhone and Mac | `framebind-plugin-connectivity-apple` |
 | Windows, Linux | `framebind-plugin-connectivity-desktop` |
 
 With no half registered, `connectivity` answers `PluginError::Missing` and `watch` stays `None`.
@@ -46,6 +46,9 @@ wait for no I/O. A source that needs I/O does it on a thread of its own and repo
 callback.
 
 ## Registering the plugin in an Android app
+
+`framebind add framebind-plugin-connectivity@=0.1.0` adds it and prints the lines for each system.
+[How to use it](https://framebind.dev/docs/files-and-settings/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-connectivity`.
 2. The app module depends on the Kotlin half: the published artifact with

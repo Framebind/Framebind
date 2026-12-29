@@ -1,6 +1,6 @@
 # framebind-windows
 
-The Windows host of Framebind, a Rust GPU UI framework, over `framebind-host`. An app reaches it
+The Windows host of Framebind, a cross-platform UI framework, over `framebind-host`. An app reaches it
 through `framebind_desktop::app!`, whose `fn main` calls `run` on Windows.
 
 `run` opens the app's Win32 window and runs it until it closes. The host

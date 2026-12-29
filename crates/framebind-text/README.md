@@ -1,6 +1,6 @@
 # framebind-text
 
-Text for Framebind, a Rust GPU UI framework: font loading, shaping, line breaking, rasterising
+Text for Framebind, a cross-platform UI framework: font loading, shaping, line breaking, rasterising
 and the glyph atlas.
 
 ## What it holds

@@ -1,6 +1,6 @@
 # framebind-android
 
-The Android host of Framebind, a Rust GPU UI framework. It connects an Android activity to the
+The Android host of Framebind, a cross-platform UI framework. It connects an Android activity to the
 app's root view: the JNI entry points for `dev.framebind.host.RustBridge`, text input,
 accessibility, the system fonts, the image decoder and the app's assets.
 

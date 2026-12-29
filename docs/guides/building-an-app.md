@@ -141,7 +141,7 @@ class MainActivity : HostActivity() {
 
 Keep `allowScreenshots = BuildConfig.ALLOW_SCREENSHOTS`. The build does not find an activity that returns `true` itself, and its release then ships without `FLAG_SECURE`.
 
-**Permissions.** Declare each in `AndroidManifest.xml` and list it here. A permission that a library or plugin brings into the merged manifest needs its key too, so none arrives unnoticed. The HTTPS plugin declares `INTERNET`, connectivity `ACCESS_NETWORK_STATE`, notifications `POST_NOTIFICATIONS`, live updates that and `POST_PROMOTED_NOTIFICATIONS`. The file picker and the secure store declare none.
+**Permissions.** Declare each in `AndroidManifest.xml` and list it here. A permission that a library or plugin brings into the merged manifest needs its key too, so none arrives unnoticed. The HTTPS plugin declares `INTERNET`, connectivity `ACCESS_NETWORK_STATE`, notifications `POST_NOTIFICATIONS`. The file picker and the secure store declare none.
 
 **Manifest rules.** The build reads the merged manifest and names the element that breaks a rule. Those you are likely to meet:
 
@@ -310,13 +310,14 @@ framebind run linux      # on Windows: framebind run windows
 | `desktop.title` | The window's title: 1 to 50 printable ASCII characters with no `<`, `>`, `&`, quote or backslash, not starting with `@` or `?`, no space at either end |
 | `desktop.id` | The app id: 3 to 247 bytes, two or more names joined by dots, each a letter followed by letters, digits or `_`. It names the `.desktop` file and the app's folders. Windows notifications need one of at most 128 characters |
 | `desktop.categories` | Optional. Linux menu categories, joined by `;` |
+| `windows.timestamp` | Optional. The timestamp server of a signed Windows release; `http://timestamp.digicert.com` without it |
 
 The title and id reach the program as the tool compiles it. A program built by `cargo build` alone has its file name as the title.
 
 | Command | Makes |
 | --- | --- |
-| `framebind build linux [debug\|release] [--exec <path>] [--allow-screenshots]` | `target/desktop/linux/<debug\|release>/`: the program, `assets`, and `share/`. A release also makes `notes-<version>-linux-<processor>.tar.gz` |
-| `framebind build windows [debug\|release] [--allow-screenshots]` | `target/desktop/windows/<debug\|release>/`: the program and `assets`. A release also makes `notes-<version>-windows-<processor>.zip` |
+| `framebind build linux [debug\|release] [--exec <path>] [--sign <key>] [--allow-screenshots]` | `target/desktop/linux/<debug\|release>/`: the program, `assets`, and `share/`. A release also makes `notes-<version>-linux-<processor>.tar.gz` |
+| `framebind build windows [debug\|release] [--sign <certificate>] [--allow-screenshots]` | `target/desktop/windows/<debug\|release>/`: the program and `assets`. A release also makes `notes-<version>-windows-<processor>.zip` |
 
 - **The app can be part of a larger Cargo workspace.** The build then takes the `Cargo.lock` and the `target` folder of that one.
 - `build` alone makes a debug build, for the processor of the machine.
@@ -328,13 +329,35 @@ The title and id reach the program as the tool compiles it. A program built by `
 
 **The DLL rules on Windows.** A DLL beside a program could take the place of Windows' own. The program is linked with `/DEPENDENTLOADFLAG:0x800`, so the DLLs it names come from `System32`, and the build fails without the flag, or for a DLL named by a path, delay-loaded, part of Microsoft's C runtime or missing from this PC. **It does not see a library your code loads as the app runs:** load it with `LOAD_LIBRARY_SEARCH_SYSTEM32`.
 
-**The program is not signed.** Windows' SmartScreen warns before it starts it. The tool signs nothing and makes no MSI, MSIX, Flatpak or AppImage.
+**Signing: `--sign <name>` signs a release.** Without it, Windows shows "Windows protected your PC" before the first start.
+
+```sh
+framebind build windows release --sign "Contoso Software"     # the name on your certificate
+framebind build linux release --sign releases@example.com     # the name of your GnuPG key
+```
+
+- **Windows:** the tool signs the program with `signtool` from the Windows SDK, checks it and packs it. The certificate must be in your own certificate store and trusted by this PC. Certificates on a USB key or from a cloud service show up there too; import a `.pfx` file once, by a double click. A part of the certificate's name is enough; the thumbprint (40 hex digits) is exact, and needed when several fit. Microsoft [compares the ways to get a certificate](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options).
+- A timestamp server gets a hash, never the program. The warning can still appear for a new signed app, with your name, and goes away as more people install it.
+- **Linux:** the tool signs the archive with `gpg`, which may ask for your passphrase, and writes `<archive>.asc` beside it. An address or a fingerprint names the key exactly; other text may be a part of its name. People check it with `gpg --verify <archive>.asc <archive>` and your public key.
+- The tool never reads or prints your key and takes no password. When signing fails, the last build stays as it was.
+
+Microsoft's Artifact Signing is done by hand after the build, with the `signtool sign` line of [Microsoft's guide](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations) in place of the one here, in the Developer PowerShell of Visual Studio:
+
+```powershell
+cd target\desktop\windows
+tar -xf notes-0.1.0-windows-x86_64.zip
+signtool sign /a /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 notes-0.1.0-windows-x86_64\notes.exe
+signtool verify /pa notes-0.1.0-windows-x86_64\notes.exe
+tar -a -c -f notes-0.1.0-windows-x86_64.zip notes-0.1.0-windows-x86_64
+```
+
+The tool makes no MSI, MSIX, Flatpak or AppImage.
 
 **`run`** builds, makes no archive and starts the program with its log on the terminal. With `--check` it starts the app, waits for its first frame and for rest, and ends; it fails when no frame shows, when the app keeps drawing or using the processor, and after 20 seconds. On Linux the app ends with the tool. On Windows, Ctrl-C ends a debug build; close a release build's window yourself before the next build.
 
 **`doctor`** fails, on Linux, for a wrong toolchain or no C compiler, and warns about the session, libraries, Vulkan driver, fonts and loader variables. On Windows it fails for an old Windows, a missing MSVC target, build tools or SDK, and warns about drivers and settings. `--fix` installs no system package, driver, build tools or SDK.
 
-**X11 is not supported.** On a desktop with X11 only the app exits with code 4. **No cross-building:** a Windows app needs Microsoft's linker, runtime and SDK under Microsoft's licence, and a Linux app the glibc of a Linux machine. From a Mac, use such a machine, your own or a build service's.
+**X11 is not supported.** On a desktop with X11 only the app exits with code 4. **Each app is built on its own system,** or by a build service such as GitHub Actions: a Windows app needs Microsoft's linker, runtime and SDK under Microsoft's licence, and a Linux app the glibc of a Linux machine.
 
 ### 1.10 An app inside the framework's own workspace
 
@@ -483,7 +506,7 @@ The Apple and desktop builds stop at a symbolic link, at a name with a control c
 
 ## 7. Navigation
 
-`let (nav, screens) = navigator(|nav| home(nav));` gives a `Copy` handle and the view that shows the stack. `nav.push(move || details(nav, id))` builds a screen in its own scope; `nav.pop()` returns. The system's Back pops too (predictive on Android 14 and later), and on the root screen it leaves the app. On a Mac, Windows and Linux, Escape is Back while no text field has the focus. `nav.can_pop()` is a signal for a Back button.
+`let (nav, screens) = navigator(|nav| home(nav));` gives a `Copy` handle and the view that shows the stack. `nav.push(move || details(nav, id))` builds a screen in its own scope; `nav.pop()` returns. The system's Back pops too (predictive on Android 14 and later), and on the root screen it leaves the app. On a Mac, Escape, Command-[ and a two-finger swipe go back; on Windows and Linux, Escape and the mouse's Back button. Escape does nothing while a text field has the focus. `nav.can_pop()` is a signal for a Back button.
 
 Pass a screen what it needs as arguments: an id, or a signal owned by a screen below. Use one navigator; nested ones are not supported.
 
@@ -550,7 +573,7 @@ if email.with(|b| b.text().contains('@')) {
 }
 ```
 
-**Secrets.** `secret_field` masks the text, has a Show button, and masks again when the focus leaves or the app goes to the background. A masked secret is never copied, and a screen reader gets bullets; a shown one can be read by [accessibility services](../security.md#accessibility-services). `.allow_copy(false)` also keeps a shown secret off the clipboard. On the Mac and GNOME a shown secret has no Copy ([why](../security.md#the-clipboard-on-linux)). `.reveal_label(..)` and `.reveal_text(show, hide)` rename the button.
+**Secrets.** `secret_field` masks the text, has a Show button, and masks again when the focus leaves or the app goes to the background. A masked secret is never copied, and a screen reader gets bullets; a shown one can be read by [accessibility services](../security.md#accessibility-services). `.allow_copy(false)` also keeps a shown secret off the clipboard. On the Mac, on GNOME and on Android 11 and 12 a shown secret has no Copy ([why](../security.md#the-clipboard-on-linux)). `.reveal_label(..)` and `.reveal_text(show, hide)` rename the button.
 
 Your part:
 
@@ -571,13 +594,14 @@ A plugin is a Rust crate with a typed API and a native half for each system ([Wr
 
 ```rust
 #[derive(Clone, Debug, PartialEq)]
-enum State { Asking, Model(String), Missing, Unknown }
+enum State { Asking, Online, Offline, Missing, Unknown }
 
 impl State {
     fn text(&self) -> &str {
         match self {
             State::Asking => "Asking…",
-            State::Model(model) => model,
+            State::Online => "Online",
+            State::Offline => "Offline",
             State::Missing => "Plugin missing",
             State::Unknown => "Unknown",
         }
@@ -588,14 +612,15 @@ impl State {
 let state = signal(State::Asking);
 // Made in the build, so the call belongs to the view's scope:
 // it is cancelled if the view goes before the answer comes.
-let _call = framebind_plugin_demo::device_info(move |reply| {
+let _call = framebind_plugin_connectivity::connectivity(move |reply| {
     state.set(match reply {
-        Ok(info) => State::Model(info.model),
+        Ok(network) if network.online => State::Online,
+        Ok(_) => State::Offline,
         Err(PluginError::Missing) => State::Missing,
         Err(_) => State::Unknown,
     });
 });
-let line = text(move || state.with(|s| format!("Device: {}", s.text())));
+let line = text(move || state.with(|s| format!("Network: {}", s.text())));
 ```
 
 - A call is cancelled when its scope goes. To cancel earlier, keep the `CallHandle`.
@@ -810,9 +835,9 @@ use framebind_plugin_secure_store::Readers;
 use framebind_plugin_secure_store::testing::MemoryStore;
 use framebind_test::TestApp;
 
-let store = MemoryStore::new(Readers::AppOnly);
+let store = MemoryStore::new(Readers::ThisApp);
 store.insert("token", b"old");
-let app = TestApp::with_native(my_root, |native| store.answer_on(native));
+let (app, _native) = TestApp::with_native(my_root, |native| store.answer_on(native));
 ```
 
 `refuse(Some(error))` makes each call fail, and `fail_after_storing(Some(error))` makes a `put` fail that did store. The module exists only in a build with debug assertions, so a release build that names it does not compile.
@@ -863,12 +888,11 @@ KeePassXC refuses a secret that holds one of its `{REF:...}` references.
 - A `Place` stands for a screen, never a record.
 - Keep `LockScreen::Hidden`, the default. Outside Android it still posts the title, so put no title there that must not show on a locked screen.
 
-**At lock, sign-out and start** take everything away. `clear` removes this plugin's notifications, from earlier runs too; live updates need their own call. An app that starts locked calls both at its start, since a crash can leave some behind.
+**At lock, sign-out and start** take everything away. `clear` removes this plugin's notifications, from earlier runs too. An app that starts locked calls it at its start, since a crash can leave some behind.
 
 ```rust
 fn take_everything_away() {
     framebind_plugin_notifications::clear(|_| {});
-    framebind_plugin_live_update::end_all(); // in an app that has live updates
 }
 ```
 

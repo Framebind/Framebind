@@ -32,7 +32,7 @@ when the app goes to the background. `PickOptions::with_types` names the types t
 | Platform | Half |
 | --- | --- |
 | Android | The Kotlin class `dev.framebind.plugin.filepicker.FilePickerPlugin`, published as `dev.framebind:plugin-file-picker`, over `ACTION_OPEN_DOCUMENT` |
-| iPhone, Mac Catalyst, macOS | `framebind-plugin-file-picker-apple` |
+| iPhone and Mac | `framebind-plugin-file-picker-apple` |
 | Windows, Linux | `framebind-plugin-file-picker-desktop` |
 
 With no half registered, a pick answers `PickError::Unavailable` at once.
@@ -43,6 +43,9 @@ engine reads the requests, runs one pick at a time, passes a cancel on, reads th
 limit, and wipes what it does not send.
 
 ## Registering the plugin in an Android app
+
+`framebind add framebind-plugin-file-picker@=0.1.0` adds it and prints the lines for each system.
+[How to use it](https://framebind.dev/docs/files-and-settings/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-file-picker`.
 2. The app module depends on the Kotlin half: the published artifact with

@@ -1,6 +1,6 @@
 # framebind-plugin-demo-apple
 
-The demo plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS): a small example
+The demo plugin's platform half for Apple systems (iPhone and Mac): a small example
 of a half written in Rust. It answers the Rust half `framebind-plugin-demo`. It is not published.
 
 ## Registering the half in an Apple app

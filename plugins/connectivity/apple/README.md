@@ -1,6 +1,6 @@
 # framebind-plugin-connectivity-apple
 
-The connectivity plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS), over
+The connectivity plugin's platform half for Apple systems (iPhone and Mac), over
 Network framework's path monitor (`nw_path_monitor`). It answers the Rust half
 `framebind-plugin-connectivity`.
 

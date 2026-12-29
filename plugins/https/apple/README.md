@@ -1,6 +1,6 @@
 # framebind-plugin-https-apple
 
-The HTTPS plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS), over
+The HTTPS plugin's platform half for Apple systems (iPhone and Mac), over
 `NSURLSession`. It answers the Rust half `framebind-plugin-https`.
 
 ## Registering the half in an Apple app

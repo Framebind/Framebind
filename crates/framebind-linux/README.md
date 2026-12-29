@@ -1,6 +1,6 @@
 # framebind-linux
 
-The Linux host of Framebind, a Rust GPU UI framework. An app reaches it through
+The Linux host of Framebind, a cross-platform UI framework. An app reaches it through
 `framebind_desktop::app!`, whose `fn main` calls `run` on Linux.
 
 It opens a Wayland window and draws the app with Vulkan. Fonts come from fontconfig, and input

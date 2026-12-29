@@ -1,6 +1,6 @@
 # framebind-render
 
-The renderer of Framebind, a Rust GPU UI framework. It holds the `Scene` display list that a frame is
+The renderer of Framebind, a cross-platform UI framework. It holds the `Scene` display list that a frame is
 drawn from, the `Backend` trait that a renderer implements, and three backends: Vulkan, Metal on
 Apple systems and Direct3D 11 on Windows.
 

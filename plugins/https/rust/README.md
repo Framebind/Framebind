@@ -33,7 +33,7 @@ All of these checks run before any I/O, in this crate and again in the platform 
 | Platform | Half |
 | --- | --- |
 | Android | The Kotlin class `dev.framebind.plugin.https.HttpsPlugin`, published as `dev.framebind:plugin-https`, over `HttpsURLConnection` |
-| iPhone, Mac Catalyst, macOS | `framebind-plugin-https-apple`, over `NSURLSession` |
+| iPhone and Mac | `framebind-plugin-https-apple`, over `NSURLSession` |
 | Linux, Windows | `framebind-plugin-https-desktop`, over libcurl and WinHTTP |
 
 With no half registered, `Https::send` returns `HttpsError::Unavailable`.
@@ -68,6 +68,9 @@ hostile, as any crate of an app can write to the channel.
   Java heap.
 
 ## Registering the plugin in an Android app
+
+`framebind add framebind-plugin-https@=0.1.0` adds it and prints the lines for each system.
+[How to use it](https://framebind.dev/docs/https/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-https`.
 2. The app module depends on the Kotlin half: the published artifact with

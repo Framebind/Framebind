@@ -1,6 +1,6 @@
 # framebind-motion
 
-Motion helpers for Framebind, a Rust GPU UI framework, built on the animations of
+Motion helpers for Framebind, a cross-platform UI framework, built on the animations of
 `framebind-core`:
 
 - `animated_show` fades a child in and out and animates its height.

@@ -1,6 +1,6 @@
 # framebind-apple
 
-The Apple host of [Framebind](https://github.com/Framebind/Framebind), a Rust GPU UI framework, on
+The Apple host of [Framebind](https://github.com/Framebind/Framebind), a cross-platform UI framework, on
 the iPhone and the Mac. An app's `staticlib` links this crate and declares its root view with
 `framebind_apple::app!`:
 

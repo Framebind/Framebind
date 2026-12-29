@@ -1,7 +1,7 @@
 # framebind-core
 
-The core of Framebind, a Rust GPU UI framework: the reactive runtime and the element tree built on
-it, with layout, paint, hit testing and input. A component function runs once. Later changes reach
+The core of Framebind, a cross-platform UI framework: the reactive runtime and the element tree built on
+it, with layout, paint, hit testing and input. The function of a screen runs once. Later changes reach
 only the effects that read the changed signal.
 
 Most apps use it through `framebind-widgets`.
@@ -13,7 +13,6 @@ Most apps use it through `framebind-widgets`.
 - The accessibility tree, built with AccessKit.
 - The plugin channel (`framebind_core::plugin`) and the values other threads send to the UI
   thread (`ui_channel`, `spawn`).
-- The image ports and their limits.
 
 ## Units
 

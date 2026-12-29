@@ -1,7 +1,7 @@
 # framebind-notice-center
 
 An Apple app's notification center (`UNUserNotificationCenter`), shared by the platform halves of
-Framebind's plugins that post notifications on an iPhone, Mac Catalyst or the Mac. An app does not
+Framebind's plugins that post notifications on an iPhone or a Mac. An app does not
 use it directly.
 
 A center has one delegate for the whole app, which decides what shows while the app is in front and

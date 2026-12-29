@@ -295,3 +295,68 @@ fn a_stopped_tool_takes_the_app_with_it() {
         running(&program).is_empty()
     });
 }
+
+/// The stub prints the key's name on both outputs, as `gpg` does.
+#[test]
+fn a_signed_release_prints_no_name() {
+    const NAME: &str = "Zebra Name <zebra@example.com>";
+    const FINGERPRINT: &str = "0123456789ABCDEF0123456789ABCDEF01234567";
+    let folder = TempFolder::new("linux-sign");
+    let app = app(&folder, own_binary());
+    let root = app.parent().expect("a parent");
+    let log = root.join("gpg.log");
+    let gpg = |code: i32| {
+        stub(
+            &root.join("bin/gpg"),
+            &format!(
+                r#"printf '%s\n' "$@" >> '{}'
+echo 'using "{NAME}"'
+echo 'using "{NAME}"' >&2
+if [ "$1" = --batch ]; then
+    echo 'sec:u:255:22:89ABCDEF01234567:1767000000:::u:::scSC:::+::ed25519:::0:'
+    echo 'fpr:::::::::{FINGERPRINT}:'
+    echo 'uid:u::::1767000000::22::{NAME}::::::::::0:'
+    exit 0
+fi
+[ "$1" = --armor ] && echo signature > "$6"
+exit {code}"#,
+                log.display()
+            ),
+        );
+    };
+    let words = ["-v", "build", "linux", "release", "--sign", NAME];
+    let name = format!("hello-0.3.0-linux-{}.tar.gz", std::env::consts::ARCH);
+    let out = app.join("target/desktop/linux");
+
+    gpg(0);
+    let output = framebind(&app, &words);
+    let (printed, error) = (text(&output.stdout), text(&output.stderr));
+    assert_eq!(output.status.code(), Some(0), "{printed}{error}");
+    assert!(!format!("{printed}{error}").to_lowercase().contains("zebra"));
+    let line =
+        format!("/gpg --armor --detach-sign --local-user <identity> --output {name}.asc {name}\n");
+    assert!(error.contains(&line), "{error}");
+    let list = "/gpg --batch --with-colons --list-secret-keys <identity>\n";
+    assert!(error.contains(list), "{error}");
+    assert!(error.contains(&format!("/gpg --verify {name}.asc {name}\n")));
+    assert!(printed.ends_with(&format!("SIGNATURE: {}/{name}.asc\n", out.display())));
+    assert_eq!(
+        names(&out),
+        [name.clone(), format!("{name}.asc"), "release".into()]
+    );
+    let given = fs::read_to_string(&log).expect("gpg ran");
+    assert!(given.contains(&format!("\n{NAME}\n")), "as one argument");
+    assert!(given.contains(&format!("--local-user\n{FINGERPRINT}\n")));
+
+    gpg(2);
+    let output = framebind(&app, &words);
+    let error = text(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{error}");
+    assert!(error.contains("gpg could not sign the archive"), "{error}");
+    assert!(!error.to_lowercase().contains("zebra"), "{error}");
+    assert_eq!(names(&out).len(), 3, "the last build stays");
+
+    let output = framebind(&app, &["build", "linux", "release"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(names(&out), [name.as_str(), "release"]);
+}

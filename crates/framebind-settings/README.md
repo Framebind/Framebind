@@ -47,11 +47,6 @@ change past a limit is refused and the settings stay as they were.
 
 The crate uses `framebind-core` only and forbids `unsafe` code.
 
-## Repository-only tests
-
-The package leaves out `tests/public_api.rs`, which compares the crate's API with a list in the
-Framebind repository.
-
 ## Licence
 
 Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) or

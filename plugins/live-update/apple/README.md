@@ -1,6 +1,6 @@
 # framebind-plugin-live-update-apple
 
-The Live Updates plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS), in Rust:
+The Live Updates plugin's platform half for Apple systems (iPhone and Mac), in Rust:
 a Live Activity on an iPhone that has them on, and a notification everywhere else. It answers the
 Rust half `framebind-plugin-live-update`.
 

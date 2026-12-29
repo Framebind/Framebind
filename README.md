@@ -4,10 +4,10 @@
 
 You write the screens once, and Framebind draws them itself on the GPU, on Android, iPhone, Mac, Linux and Windows.
 
-- **Security.** Made for apps that hold secrets, and on by default. All memory the app frees is overwritten with zeros. A password that is shown hides itself again when you leave the field. When the app goes to the background, what it drew is wiped as well: the text layouts, the glyph atlases with their letter shapes, and the drawing buffers and pictures on the GPU. The memory of a password is locked in RAM, so that it is not swapped to disk. A copied password leaves the clipboard after 60 seconds, and Android blocks screenshots. Each system allows a different part of this: [what holds where, and what no framework can protect](docs/security.md#what-each-system-has).
+- **Security.** Made for apps that hold secrets, and on by default. Memory that the app's Rust code frees is overwritten with zeros. A password that is shown hides itself again when you leave the field. When the app goes to the background, what it drew is wiped as well: the text layouts, the glyph atlases with their letter shapes, and the drawing buffers and pictures on the GPU. The memory of a password is locked in RAM, up to the system's limit, so that it is not swapped to disk. A copied password leaves the clipboard after 60 seconds, and Android blocks screenshots. Each system allows a different part of this: [what holds where, and what no framework can protect](docs/security.md#what-each-system-has).
 - **Memory safety.** No `unsafe` code in the core, the text engine, layout and widgets.
-- **Efficiency.** Level with native apps or ahead in processor time, RAM and power, wherever we measured it. A scrolled list takes less than half the processor time of the same list in a native app ([numbers](benchmarks/README.md)). An app at rest draws nothing.
-- **Native feel.** It follows the system's dark mode and reduced motion, and uses its keyboard, clipboard and screen reader (not yet on Linux).
+- **Efficiency.** A scrolled list takes less than half the processor time of the same list in a native app, and less memory ([numbers](benchmarks/README.md)). An app at rest draws nothing.
+- **Native feel.** It follows the system's dark mode and reduced motion, and uses its keyboard, clipboard and screen reader (on Linux no screen reader yet).
 
 ![The home screen of the Framebind gallery on an Android phone, in the Soft look and in the Glass look, each in the light and the dark theme](docs/images/gallery.png)
 
@@ -75,7 +75,7 @@ framebind doctor --fix
 | `framebind run linux`, `framebind run windows` | The app on this computer |
 | `cargo test -p notes` | The app's tests, with no phone |
 
-A real iPhone needs a [signing identity and a profile](docs/guides/apple-signing-and-distribution.md). `framebind build linux release` and `build windows release` make an archive to give away, each on its own system; the programs are not signed and there is no installer ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)).
+A real iPhone needs a [signing identity and a profile](docs/guides/apple-signing-and-distribution.md). `framebind build linux release` and `build windows release` make an archive to give away, each on its own system, signed with `--sign <name>`; there is no installer ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)).
 
 ## What works where
 
@@ -95,7 +95,7 @@ The full list: [what works where](docs/platforms.md).
 
 ## Before you choose it
 
-- **The numbers above** come from Android phones, against Jetpack Compose. A list took [3.96 ms of processor time a frame against 9.22 ms](benchmarks/results/android/2026-12-26-poco-lists.md). The gallery was built with the forge compiler; your app is built with LLVM.
+- **The numbers above** come from Android phones, against Jetpack Compose. A list took [3.96 ms of processor time a frame against 9.22 ms](benchmarks/results/android/2026-12-26-poco-lists.md). Your app is built with Rust's usual compiler and the measured gallery was not, so your speed can differ.
 - **It starts later** than the Compose app ([293 ms against 213 ms](benchmarks/results/android/2026-12-08-poco-session.md)), **and is larger** ([10.34 MB against 5.40 MB](benchmarks/results/android/2026-12-26-app-size.md)).
 - **Not there yet:** right-to-left text, centred or justified paragraphs, your own fonts, tools for translation, web views, maps and other native views, a camera plugin, hot reload. [What's planned](docs/planned.md).
 - **Not planned:** a web version.

@@ -27,9 +27,11 @@ What not to count on is at the end of [What the framework cannot protect](#what-
 
 Three attackers are in scope.
 
-1. **Another app on the same phone:** an overlay that misleads taps, a clipboard reader, an accessibility service or a keyboard.
-2. **A person holding the unlocked phone for a moment.** They can paste the clipboard, read a clip preview or a keyboard's clipboard history, or look at the app switcher.
-3. **Someone with a copy of the app's memory:** a memory image, a crash report, a bug report, or swap on a phone that swaps to storage. The copy is taken at one moment, so what matters is what is in memory then and how long it stayed.
+1. **Another app on the device:** an overlay that misleads taps, a clipboard reader or an accessibility service.
+2. **A person holding the unlocked device for a moment.** They can paste the clipboard, read a clip preview or a keyboard's clipboard history, or look at the app switcher.
+3. **Someone with a copy of the app's memory:** a memory image, a crash report, a bug report, or swap on a device that swaps to storage. The copy is taken at one moment, so what matters is what is in memory then and how long it stayed.
+
+On Linux and Windows other programs of the same user are not kept out. They can read the app's memory, files and clipboard.
 
 Out of scope:
 
@@ -53,7 +55,7 @@ The `app!` line of every platform installs an allocator that overwrites every bl
 
 ### Secret fields
 
-A field built with `secret_field`, and any `text_field` over a buffer made with `EditBuffer::new_secret`, shows one bullet per character. The eye button of a secret field shows it. The `EditBuffer` zeroes its bytes when they are replaced or dropped. One rule, `InputKind::holds_secret`, decides what is secret (the field's kind or its buffer), and the screen, keyboard, accessibility tree and text layout follow it. A buffer that turns secret after its field is built is masked from then on, with no eye. A plain buffer under a secret field turns secret at the field's first focus or edit.
+A field built with `secret_field`, and any `text_field` over a buffer made with `EditBuffer::new_secret`, shows one bullet per character. The Show button of a secret field shows it. The `EditBuffer` zeroes its bytes when they are replaced or dropped. One rule, `InputKind::holds_secret`, decides what is secret (the field's kind or its buffer), and the screen, keyboard, accessibility tree and text layout follow it. A buffer that turns secret after its field is built is masked from then on, with no Show button. A plain buffer under a secret field turns secret at the field's first focus or edit.
 
 - **Keyboard:** the host asks for a password keyboard, no suggestions and no personalised learning. A keyboard may ignore this.
 - **Input methods on Windows and Linux:** a secret field has none, masked or revealed. So text that only an input method can write, such as Chinese, Japanese or Korean, cannot be typed into it. The keyboard layout types, with its dead keys, so `é` and `ñ` work where the layout has them. On Windows the host takes the input method from the window while the field and the window have the focus, gives it back afterwards, and changes neither the person's choice of it nor its mode. An input method that watches keys with a hook of its own is not stopped.
@@ -253,7 +255,7 @@ On Android 14 and later the host marks the whole view, and every accessibility n
 - **Default:** on, whether or not a secret is revealed.
 - **Turn off:** no switch.
 - **Android 11 to 13:** any enabled accessibility service can read a revealed secret.
-- **Mac:** a program with the Accessibility permission can press "Show password" and then read the value, so it can read any secret field that has an eye.
+- **Mac:** a program with the Accessibility permission can press "Show password" and then read the value, so it can read any secret field that has a Show button.
 - **Windows:** UI Automation gets bullets for a secret field, revealed or not. Any client learns its length.
 
 ### Touches under another app's window

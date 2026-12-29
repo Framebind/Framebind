@@ -1,6 +1,6 @@
 # framebind-test
 
-The test harness for apps, widgets and plugins built on Framebind, a Rust GPU UI framework.
+The test harness for apps, widgets and plugins built on Framebind, a cross-platform UI framework.
 
 Add it under `[dev-dependencies]`, never `[dependencies]`: it carries a fixture font and test
 code that an app does not need.
@@ -24,11 +24,6 @@ code that an app does not need.
 (`fonts/OFL.txt`). It is not part of the crate's code licence. An app that runs `cargo deny`
 meets OFL-1.1 through this dev-dependency: its `deny.toml` allows OFL-1.1 for `framebind-test`,
 or leaves dev-dependencies out of the licence check.
-
-## Repository-only tests
-
-The package leaves out the integration tests that read files outside this crate (the public-API
-record and the full test font). They run in the Framebind repository.
 
 ## Licence
 

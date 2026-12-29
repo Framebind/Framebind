@@ -536,7 +536,7 @@ class BatteryPlugin : Plugin {
 plugin.crate = plugin-battery
 plugin.rust = rust
 plugin.android = android
-plugin.class = com.example.battery.BatteryPlugin
+plugin.class = dev.framebind.plugin.battery.BatteryPlugin
 ```
 
 In an app with an Android half, `framebind add --plugin <folder>` adds the crate to the app's views crate, the module to Gradle, the entries to `framebind-app.properties` and the class to `FramebindPlugins.kt`. It writes no permission key.
@@ -848,7 +848,7 @@ private fun notificationsAccess(call: PluginCall) {
 
 ```rust
 let access = signal(None::<PermissionState>);
-let _call = framebind_plugin_demo::request_access(move |r| access.set(r.ok()));
+let _call = framebind_plugin_notifications::request_access(move |r| access.set(r.ok()));
 // In the handler of a button shown while `access` reads Some(PermissionState::Blocked):
 let _ = framebind_core::open_app_settings();
 ```

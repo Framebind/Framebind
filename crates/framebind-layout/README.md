@@ -1,6 +1,6 @@
 # framebind-layout
 
-Flex layout for Framebind, a Rust GPU UI framework. It implements a subset of CSS flexbox in
+Flex layout for Framebind, a cross-platform UI framework. It implements a subset of CSS flexbox in
 logical pixels and resolves lengths in the order of the CSS Flexible Box Layout Level 1
 specification.
 

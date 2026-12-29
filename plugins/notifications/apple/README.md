@@ -1,6 +1,6 @@
 # framebind-plugin-notifications-apple
 
-The notifications plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS), in Rust
+The notifications plugin's platform half for Apple systems (iPhone and Mac), in Rust
 over the app's notification center (UserNotifications). It answers the Rust half
 `framebind-plugin-notifications`.
 

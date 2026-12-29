@@ -1,6 +1,6 @@
 # framebind-plugin-secure-store-apple
 
-The secure store plugin's platform half for Apple systems (iPhone, Mac Catalyst and macOS), in Rust
+The secure store plugin's platform half for Apple systems (iPhone and Mac), in Rust
 over the **data protection keychain**, and over no other. It answers the Rust half
 `framebind-plugin-secure-store`.
 

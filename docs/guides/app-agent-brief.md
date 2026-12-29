@@ -47,7 +47,7 @@ effect(move || {
 });
 row((
     text(move || count.get().to_string()).style(TypeRole::Title),
-    button(|| "+1".to_owned()).on_tap(move || count.update(|n| *n += 1)),
+    button("+1").on_tap(move || count.update(|n| *n += 1)),
 ))
 ```
 
@@ -80,7 +80,7 @@ column((
         .kind(InputKind::Email)
         .error(move || error.get().map(str::to_owned)),
     secret_field(password).placeholder("Password").on_enter(EnterAction::Go, submit),
-    button(|| "Sign in".to_owned()).on_tap(submit),
+    button("Sign in").on_tap(submit),
 ))
 ```
 
@@ -104,10 +104,10 @@ cx.on_back(e, signal(true), move |event| {
 ```rust
 let open = signal(false);
 snackbar_host(column((
-    button(|| "Delete".to_owned()).on_tap(move || open.set(true)),
-    dialog(open, || "Delete note?".to_owned(), text(|| "It is gone for good.".to_owned()))
-        .button(|| "Cancel".to_owned(), || {})
-        .button(|| "Delete".to_owned(), || {
+    button("Delete").on_tap(move || open.set(true)),
+    dialog(open, "Delete note?", text("It is gone for good."))
+        .button("Cancel", || {})
+        .button("Delete", || {
             // Runs after the dialog closed, so the snackbar is reachable.
             snackbar("Deleted").button("Undo", || show_snackbar("Restored")).show();
         }),
@@ -116,11 +116,12 @@ snackbar_host(column((
 
 **A plugin call with pending and failure states** (cancelled if the view goes).
 ```rust
-let state = signal(None::<Result<String, PluginError>>); // None: pending
-let _call = framebind_plugin_demo::device_info(move |r| state.set(Some(r.map(|i| i.model))));
+let state = signal(None::<Result<bool, PluginError>>); // None: pending
+let _call = framebind_plugin_connectivity::connectivity(move |r| state.set(Some(r.map(|n| n.online))));
 let line = text(move || state.with(|s| match s {
     None => "Asking…".to_owned(),
-    Some(Ok(model)) => model.clone(),
+    Some(Ok(true)) => "Online".to_owned(),
+    Some(Ok(false)) => "Offline".to_owned(),
     Some(Err(PluginError::Missing)) => "Not available".to_owned(),
     Some(Err(_)) => "Could not read".to_owned(),
 }));
@@ -159,7 +160,7 @@ cargo test --workspace
 framebind build            # the Android APK; also: framebind build mac, ios, linux, windows
 ```
 
-`framebind build` takes `linux` and `windows` only on that system, and Apple's only on a Mac. A plugin's Kotlin half has JVM unit tests with `:host`'s fixtures `PluginTesting` and `TestPluginHost`. Tell the developer plainly what you did not check on a device. Never use `adb` unless the developer says the phone is free.
+`framebind build` takes `linux` and `windows` only on that system, and Apple's only on a Mac. A plugin's Kotlin half has JVM unit tests with `:host`'s fixtures `PluginTesting` and `TestPluginHost`. Tell the developer plainly what you did not check on a device. Ask before you install on a connected phone.
 
 ## 6. What does not exist: do not invent it
 
@@ -171,13 +172,12 @@ framebind build            # the Android APK; also: framebind build mac, ios, li
 - **Plugins:** no camera plugin, no biometrics, no push messages, no code generator for the halves, no template for a new plugin (copy `plugins/demo`).
 - **Notifications** (`framebind-plugin-notifications`, with halves for every platform): local only. On the iPhone, the Mac, Linux and Windows `LockScreen::Hidden` still posts the title, so put nothing private in it.
 - **Secure store** (`framebind-plugin-secure-store`): it cannot keep other programs of the user out on Linux and Windows, so `app_only()` refuses there (`TooWeak`). A Mac app needs a provisioning profile, which `framebind build mac` does not add.
-- **Autofill:** a hint fills a field on Android and the iPhone and does nothing on the Mac; a new password is not offered for saving. Never hint a master password or a vault entry.
+- **Autofill:** a hint fills a field on Android and the iPhone and does nothing on the Mac, Linux and Windows; a new password is not offered for saving. Never hint a master password or a vault entry.
 - **App folders on the iPhone and the Mac:** `app_folders()` is `None`, so `Settings::open` of `framebind-settings` fails; use `open_in` with a folder of your own.
 - **Accessibility:** no screen reader support on Linux.
 - **Async runtimes** (`tokio`, `async-std`) are not used.
 - **Development:** no hot reload, no web target.
-- **Shipping:** no X11; no cross-building (a Linux app is built on Linux, a Windows app on Windows); no signing or installer for either.
-- **Proof:** Linux and iPhone apps ran in limited test setups, and only Android has measured comparisons with native apps. See the [README](https://github.com/Framebind/Framebind/blob/main/README.md).
+- **Shipping:** no X11; no cross-building (a Linux app is built on Linux, a Windows app on Windows); no installer for either. `--sign <name>` signs a release.
 
 ## 7. Mistakes agents typically make
 

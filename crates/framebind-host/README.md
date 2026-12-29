@@ -1,6 +1,6 @@
 # framebind-host
 
-The host code that the platforms of Framebind, a Rust GPU UI framework, share. The host crates
+The host code that the platforms of Framebind, a cross-platform UI framework, share. The host crates
 `framebind-android`, `framebind-apple`, `framebind-linux` and `framebind-windows` build on it. An
 app depends on one of those, not on this crate.
 

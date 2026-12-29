@@ -1,6 +1,6 @@
 # framebind-desktop
 
-Makes an app for Windows and Linux with Framebind, a Rust GPU UI framework.
+Makes an app for Windows and Linux with Framebind, a cross-platform UI framework.
 
 The app is a binary crate with one line in its `src/main.rs`:
 
@@ -18,8 +18,6 @@ program's file.
 
 The default feature `pictures` decodes picture files (PNG, JPEG, WebP, the first frame of a GIF) and
 adds about 0.8 MB. An app without picture files can turn it off with `default-features = false`.
-
-`framebind-app.toml` in this folder is a fixture for the doc tests.
 
 ## Licence
 
