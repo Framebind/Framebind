@@ -104,3 +104,11 @@ fn the_app_asks_for_no_frame_at_rest() {
     tap_open(&mut rt);
     assert!(!rt.frame(1.0 / 60.0), "the text page is still moving");
 }
+
+#[test]
+fn the_command_line_chooses_the_first_screen() {
+    let first = |words: &[&str]| first_screen(words.iter().map(|word| (*word).to_owned()));
+    assert_eq!(first(&["app"]), Screen::Feed);
+    assert_eq!(first(&["app", "--open", "feed"]), Screen::Feed);
+    assert_eq!(first(&["app", "--open", "transition"]), Screen::Transition);
+}

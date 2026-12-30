@@ -27,6 +27,11 @@ final class OpenArgumentTests: XCTestCase {
         XCTAssertNil(OpenArgument.parse(["twin", "--open", "Platform"]))
     }
 
+    func testFeedAndTransitionOpen() {
+        XCTAssertEqual(OpenArgument.parse(["twin", "--open", "feed"]), .feed)
+        XCTAssertEqual(OpenArgument.parse(["twin", "--open", "transition"]), .transition)
+    }
+
     func testNoArgumentOpensNothing() {
         XCTAssertNil(OpenArgument.parse([]))
         XCTAssertNil(OpenArgument.parse(["twin"]))
@@ -40,7 +45,7 @@ final class OpenArgumentTests: XCTestCase {
     }
 
     func testAnUnknownPageIsIgnored() {
-        XCTAssertNil(OpenArgument.parse(["twin", "--open", "feed"]))
+        XCTAssertNil(OpenArgument.parse(["twin", "--open", "feeds"]))
     }
 
     func testTheValueNeedsTheFlagBeforeIt() {

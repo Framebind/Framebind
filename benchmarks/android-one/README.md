@@ -21,3 +21,6 @@ The intent's `open` is read with `getIntent()` through One's Android bindings.
 
 The button keeps Material's own look (a pill with no fill and a 14 sp label): One gives no setting for its corner or font.
 Its page change does not darken the page below, as the Flutter app's does.
+
+The iPhone build is made by [`../iphone-frameworks/build.sh`](../iphone-frameworks/build.sh): `launch.ios.ts` reads `--open` from the
+process arguments, and `OpenButton.ios.tsx` is a bordered `iOS.Button`.

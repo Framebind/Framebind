@@ -6,7 +6,7 @@ You write the screens once, and Framebind draws them itself on the GPU, on Andro
 
 - **Security.** Made for apps that hold secrets, and on by default. Memory that the app's Rust code frees is overwritten with zeros. A password that is shown hides itself again when you leave the field. When the app goes to the background, what it drew is wiped as well: the text layouts, the glyph atlases with their letter shapes, and the drawing buffers and pictures on the GPU. The memory of a password is locked in RAM, up to the system's limit, so that it is not swapped to disk. A copied password leaves the clipboard after 60 seconds, and Android blocks screenshots. Each system allows a different part of this: [what holds where, and what no framework can protect](docs/security.md#what-each-system-has).
 - **Hardened itself.** No `unsafe` code in the core, the text engine, layout and widgets. 30 fuzz targets attack what it reads from outside, such as fonts, pictures and messages, and tests search freed memory for passwords.
-- **Efficiency.** With its memory protection on, Framebind used less memory than Compose, Flutter, One and Rune in the same app on two phones ([numbers](benchmarks/README.md)). An app at rest draws nothing.
+- **Efficiency.** With its memory protection on, Framebind used less memory than Compose, Flutter, One and Rune in the same app on two Android phones, and less than Flutter on an iPhone ([numbers](benchmarks/README.md)). An app at rest draws nothing.
 - **Native feel.** It follows the system's dark mode and reduced motion, and uses its keyboard, clipboard and screen reader (on Linux no screen reader yet).
 
 ![The home screen of the Framebind gallery on an Android phone, in the Soft look and in the Glass look, each in the light and the dark theme](docs/images/gallery.png)
@@ -95,7 +95,7 @@ The full list: [what works where](docs/platforms.md).
 
 ## Before you choose it
 
-- **The numbers above** come from a [Pixel 8](benchmarks/results/android/2026-12-30-pixel8-five-apps.md) and a [Galaxy A53](benchmarks/results/android/2026-12-30-galaxy-a53-five-apps.md), with Framebind built as your app is. Other frameworks do better in some rows of these reports, such as Flutter in the total processor time of a scrolled list.
+- **The numbers above** come from a [Pixel 8](benchmarks/results/android/2026-12-30-pixel8-five-apps.md), a [Galaxy A53](benchmarks/results/android/2026-12-30-galaxy-a53-five-apps.md) and an [iPhone 16 Pro](benchmarks/results/apple/2026-12-30-iphone16pro-three-apps.md), with Framebind built as your app is. Other frameworks do better in some rows of these reports, such as Flutter in the total processor time of a scrolled list on the Galaxy A53. On the iPhone, SwiftUI used the least memory: 17 MB against 85 MB, not counting what iOS draws for it outside the app.
 - **It starts later** than the Compose app ([293 ms against 213 ms](benchmarks/results/android/2026-12-08-poco-session.md)), **and is larger** ([10.34 MB against 5.40 MB](benchmarks/results/android/2026-12-26-app-size.md)).
 - **Not there yet:** right-to-left text, centred or justified paragraphs, your own fonts, tools for translation, web views, maps and other native views, a camera plugin, hot reload. [What's planned](docs/planned.md).
 - **Not planned:** a web version.

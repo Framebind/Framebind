@@ -5,6 +5,8 @@ enum OpenArgument: Equatable {
     case desktop
     case controls
     case platform
+    case feed
+    case transition
 
     static func parse(_ arguments: [String]) -> OpenArgument? {
         var page: OpenArgument?
@@ -26,6 +28,8 @@ enum OpenArgument: Equatable {
         case "desktop": self = .desktop
         case "controls": self = .controls
         case "platform": self = .platform
+        case "feed": self = .feed
+        case "transition": self = .transition
         default: return nil
         }
     }

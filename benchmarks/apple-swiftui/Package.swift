@@ -13,7 +13,7 @@ let package = Package(
                 "TwinApp.swift", "HomePage.swift", "ListPage.swift", "Components.swift",
                 "FieldsPage.swift", "TextPage.swift", "PagesPage.swift", "ControlsPage.swift",
                 "DesktopPage.swift", "DesktopExpanders.swift", "PlatformPage.swift",
-                "PlatformStores.swift",
+                "PlatformStores.swift", "FeedPage.swift",
             ]
         ),
         .testTarget(name: "TwinModelTests", dependencies: ["TwinModel"], path: "Tests"),

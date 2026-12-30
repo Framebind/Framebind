@@ -28,9 +28,17 @@ struct Twin {
     pages: NavigationStackState<Page>,
 }
 
+/// `--open transition` on the command line, which is how an iPhone test starts the app.
+fn first_screen(arguments: impl Iterator<Item = String>) -> Screen {
+    match arguments.skip_while(|word| word != "--open").nth(1).as_deref() {
+        Some("transition") => Screen::Transition,
+        _ => Screen::Feed,
+    }
+}
+
 impl Twin {
     fn new() -> Self {
-        Self { screen: Screen::Feed, pages: NavigationStackState::new(Page::Cards) }
+        Self { screen: first_screen(std::env::args()), pages: NavigationStackState::new(Page::Cards) }
     }
 
     /// `Open` on a card: only the transition screen has a page behind it.

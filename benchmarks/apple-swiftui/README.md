@@ -43,13 +43,15 @@ The window has one of two forms:
 - **Mac (Catalyst and macOS):** a `NavigationSplitView` with Home and the gallery's pages in the
   sidebar. A page the twin lacks shows its title only.
 
-`--open list`, `fields`, `text`, `desktop`, `controls` or `platform` chooses the first page:
+`--open list`, `fields`, `text`, `desktop`, `controls` or `platform` chooses the first page. On an
+iPhone, `feed` and `transition` show one page of `Sources/FeedPage.swift` in place of the whole app,
+for [`../iphone-frameworks`](../iphone-frameworks/build.sh):
 
 ```sh
 open "target/apple/catalyst/Framebind SwiftUI Twin.app" --args --open fields
 ```
 
-`controls` and `platform` have no sidebar row and no tab. Any other value starts on Home.
+`controls`, `platform`, `feed` and `transition` have no sidebar row and no tab. Any other value starts on Home.
 
 ## Files
 

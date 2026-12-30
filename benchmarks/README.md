@@ -12,7 +12,9 @@ The bar is the native app, not another cross-platform framework. On Android it i
 | `android-views/` | Home, List and Fields with the platform's own views only: no AndroidX, no Compose, no library in the APK. Frozen: no page is added | The leanest native app, as context |
 | [`android-flutter/`](android-flutter/README.md) | Home, Pages, List, Controls, Feed, Sheets and Transition in Flutter with Material 3 | Context only |
 | [`android-one/`](android-one/README.md), [`android-rune/`](android-rune/README.md) | Feed and Transition in One and in Rune | Context: five frameworks on one phone |
-| [`apple-swiftui/`](apple-swiftui/README.md) | The gallery's pages in SwiftUI with the system's own styles | The native comparison on Apple systems |
+| [`apple-swiftui/`](apple-swiftui/README.md) | The gallery's pages, Feed and Transition in SwiftUI with the system's own styles | The native comparison on Apple systems |
+
+[`iphone-frameworks/`](iphone-frameworks) builds Feed and Transition for the iPhone, with one UI test that measures every app the same way ([`build.sh`](iphone-frameworks/build.sh) says how).
 
 [`desktop/SPEC.md`](desktop/SPEC.md) describes one dashboard, built in Framebind, GPUI, Rune, AwAUI and One, each in its folder beside it. [`desktop/runner`](desktop/runner/README.md) measures the finished apps on a Mac from outside: processor time and energy, memory, start and the frames that reach the screen. It shows where Framebind stands among desktop frameworks; the bar stays the native app.
 
@@ -93,6 +95,7 @@ GPU time gets no verdict: Android's figure for a native app includes the wait be
 | --- | --- |
 | [Five frameworks on a Pixel 8](results/android/2026-12-30-pixel8-five-apps.md) | Framebind, Compose, Flutter, One and Rune: a list and a page change, with power, processor time and memory |
 | [Five frameworks on a Galaxy A53](results/android/2026-12-30-galaxy-a53-five-apps.md) | The same apps on a mid-range phone, without power |
+| [Three frameworks on an iPhone 16 Pro](results/apple/2026-12-30-iphone16pro-three-apps.md) | Framebind, Flutter and SwiftUI: the same two screens, with memory and processor time |
 | [One dashboard on a Mac](results/desktop/2026-12-29-dashboard.md) | Framebind, GPUI, Rune, AwAUI and One: processor time and energy, memory, start and frames |
 | [Lists against Compose](results/android/2026-12-26-poco-lists.md) | Processor time and missed frames on four list screens; pull to refresh without a verdict |
 | [The glass bar against Compose](results/android/2026-12-26-compose-glass.md) | Processor, frames and memory under a glass bar; behind at the start of a fling and in native heap |
@@ -113,8 +116,8 @@ The `battery` scenario gives Android's own estimate, which is good for comparing
 
 ## What the numbers cover
 
-- **Android and one Mac.** On Android against Jetpack Compose, on some screens also against Flutter, One and Rune; on the Mac against other desktop frameworks, not against a native app. There are no comparisons on the iPhone, Linux or Windows.
-- Few phones: four in all, one of them mid-range, and no low-end one.
+- **Android, one iPhone and one Mac.** On Android against Jetpack Compose, on some screens also against Flutter, One and Rune; on the iPhone two screens against SwiftUI and Flutter; on the Mac against other desktop frameworks, not against a native app. There are no comparisons on Linux or Windows.
+- Few phones: five in all, one of them mid-range, and no low-end one.
 - No energy results for the grid, glass and image screens on a phone.
 - Runs of a few minutes, no long sessions.
 - The gallery's sample pages, not the screens of a real app.

@@ -4,10 +4,20 @@ import SwiftUI
 @main
 struct TwinApp: App {
     var body: some Scene {
-        WindowGroup { Root() }
+        WindowGroup { FirstView() }
         #if os(macOS)
         .defaultSize(width: 1024, height: 768)
         #endif
+    }
+}
+
+private struct FirstView: View {
+    var body: some View {
+        switch OpenArgument.parse(CommandLine.arguments) {
+        case .feed: FeedPage()
+        case .transition: TransitionPage()
+        default: Root()
+        }
     }
 }
 

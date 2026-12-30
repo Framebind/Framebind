@@ -9,3 +9,5 @@ The Feed and Transition screens of [`../android-flutter`](../android-flutter/REA
 - **Transition:** Rune's page stack for Android (`open_window`) shows a page at once, with no transition. `NavigationStack` of `rune-kit` has one, the same on every system: the new page slides in from the right on a spring, the old page moves 30% to the left and gets a thin dark layer. Android's Back slides it out again.
 - **By hand:** the card (a column with a fill, a line and round corners, since the kit's `Card` has neither fill nor border), and the Flutter app's colours, sizes and type set on the kit.
 - **The list:** 12 cards in one scroll view, all built. Rune puts off the layout of those out of sight; its documentation keeps `virtual_rows` for large lists.
+
+The iPhone build is made by [`../iphone-frameworks/build.sh`](../iphone-frameworks/build.sh) from `src/main.rs`; there `--open feed` or `--open transition` is a process argument.
