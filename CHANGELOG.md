@@ -2,7 +2,7 @@
 
 All parts of Framebind share one version number. Before 1.0 a minor version (0.1 to 0.2) may break apps: each break stands here with the way to move. A patch version (0.1.0 to 0.1.1) breaks no app.
 
-## 0.1.0 (not released yet)
+## 0.1.0
 
 The first public version, for Android 11, iOS 16, macOS 14, Linux with Wayland and Windows 10 version 1809, each or later. What works on each system: [what works where](docs/platforms.md).
 

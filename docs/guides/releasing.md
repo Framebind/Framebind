@@ -116,13 +116,7 @@ The POMs, the crates and the plugin all point to the public repository, and the 
 4. Push the commit and the tag: `git push origin main v0.1.0`.
 5. Look at the repository's page without being signed in: the tag and the readme are there.
 
-**The lines that change in the release commit of 0.1.0.** Until then they say that nothing is released. `<date>` is the day of the release.
-
-| File | Line today | Line in the release commit |
-| --- | --- | --- |
-| `CHANGELOG.md` | the heading `## 0.1.0 (not released yet)` | `## 0.1.0 (<date>)` |
-
-`README.md`, `docs/planned.md` and `docs/guides/grapheneos.md` are worth one more look for a sentence that the release makes untrue.
+**The changelog's heading** loses its "(not released yet)" in this commit. Look once more at `README.md`, `docs/planned.md` and `docs/guides/grapheneos.md` for a sentence that the release makes untrue.
 
 > **From this push on, the names are public.** Everybody can read the names of the crates, and a free name on crates.io belongs to whoever publishes it first. The crates follow in step 11, days later when you wait for the review. The tool notices a name that was taken and stops, and it cannot bring it back. Two things make this time shorter: push only when steps 6 to 9 can follow the same day, or publish [a release candidate first](#a-release-candidate-first-optional).
 

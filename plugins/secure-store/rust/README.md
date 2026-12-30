@@ -84,7 +84,7 @@ half over a fake of its system.
 ## Registering the plugin in an Android app
 
 `framebind add framebind-plugin-secure-store@=0.1.0` adds it and prints the lines for each system.
-[How to use it](https://framebind.dev/docs/secure-store/).
+[How to use it](https://docs.framebind.dev/secure-store/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-secure-store`.
 2. The app module depends on the Kotlin half: the published artifact with

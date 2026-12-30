@@ -45,7 +45,7 @@ limit, and wipes what it does not send.
 ## Registering the plugin in an Android app
 
 `framebind add framebind-plugin-file-picker@=0.1.0` adds it and prints the lines for each system.
-[How to use it](https://framebind.dev/docs/files-and-settings/).
+[How to use it](https://docs.framebind.dev/files-and-settings/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-file-picker`.
 2. The app module depends on the Kotlin half: the published artifact with

@@ -68,7 +68,7 @@ one show every 1.25 seconds with at most 8 waiting, and schedules of at most 30 
 ## Registering the plugin in an Android app
 
 `framebind add framebind-plugin-notifications@=0.1.0` adds it and prints the lines for each system.
-[How to use it](https://framebind.dev/docs/notifications/).
+[How to use it](https://docs.framebind.dev/notifications/).
 
 1. The app's Rust crate that holds its views depends on `framebind-plugin-notifications`.
 2. The app module depends on the Kotlin half: the published artifact with
