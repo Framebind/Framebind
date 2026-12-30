@@ -1,6 +1,6 @@
 # Building an app
 
-`framebind create` makes an app that runs. This guide says what its parts are, which settings and permissions they take, how to build a release, and what the framework gives a screen. The tools each platform needs are in the [`README.md`](../../README.md#your-first-app). No Kotlin or Swift is needed. How the system works inside is in [`architecture.md`](../architecture.md), and every public name is in [`docs/public-api/`](../public-api/).
+`framebind create` makes an app that runs. This guide says what its parts are, which settings and permissions they take, how to build a release, and what the framework gives a screen. The tools each platform needs are in the [`README.md`](../../README.md#what-you-need-first). No Kotlin or Swift is needed. How the system works inside is in [`architecture.md`](../architecture.md), and every public name is in [`docs/public-api/`](../public-api/).
 
 A **view** builds a part of the screen once; any `FnOnce(&mut BuildCx) -> ElementId` closure is one. An **element** is one box of it. A **signal** (`Signal<T>`) is a value, and a **binding** is a closure on an element that runs again when a signal it read changes. A **scope** owns the signals, effects and timers made in it and frees them together. The **host** is the platform's side, which owns the window. Every size is in dp (density-independent pixels).
 

@@ -4,6 +4,15 @@
 
 You write the screens once, and Framebind draws them itself on the GPU, on Android, iPhone, Mac, Linux and Windows.
 
+```sh
+rustup toolchain install 1.101.0
+cargo +1.101.0 install framebind-cli --version 0.1.0 --locked
+framebind create notes
+cd notes
+```
+
+This writes an app for all five systems. Start it with `framebind run linux`, `framebind run mac` or `framebind run windows` on your computer, with `framebind run ios-sim` in the iOS Simulator, or with `framebind run` on an Android phone. [All commands](#the-framebind-command) · [What you need first](#what-you-need-first)
+
 - **Security.** Made for apps that hold secrets, and on by default. Memory that the app's Rust code frees is overwritten with zeros. A password that is shown hides itself again when you leave the field. When the app goes to the background, what it drew is wiped as well: the text layouts, the glyph atlases with their letter shapes, and the drawing buffers and pictures on the GPU. The memory of a password is locked in RAM, up to the system's limit, so that it is not swapped to disk. A copied password leaves the clipboard after 60 seconds, and Android blocks screenshots. Each system allows a different part of this: [what holds where, and what no framework can protect](docs/security.md#what-each-system-has).
 - **Hardened itself.** No `unsafe` code in the core, the text engine, layout and widgets. 30 fuzz targets attack what it reads from outside, such as fonts, pictures and messages, and tests search freed memory for passwords.
 - **Efficiency.** With its memory protection on, Framebind used less memory than Compose, Flutter, One and Rune in the same app on two Android phones, and less than Flutter on an iPhone ([numbers](benchmarks/README.md)). An app at rest draws nothing.
@@ -14,6 +23,24 @@ You write the screens once, and Framebind draws them itself on the GPU, on Andro
 The gallery, our sample app, in the two looks that come with Framebind, each light and dark.
 
 Framebind draws with Metal on Apple systems, Direct3D 11 on Windows and Vulkan on Android and Linux. Version 0.1.0 is the first public one: before 1.0 a minor version may change the API ([changelog](CHANGELOG.md)).
+
+## The `framebind` command
+
+One tool from the first line to the finished package. `framebind --help` lists every option.
+
+| Command | What it does |
+| --- | --- |
+| `framebind create notes` | Writes a new app for all five systems |
+| `framebind doctor --fix` | Checks your machine and the app, asks once and installs what it can. It installs no linker, driver or system package |
+| `framebind run` | Builds the app and starts it on the connected Android phone |
+| `framebind run linux`, `run mac`, `run windows` | Starts it on this computer |
+| `framebind run ios-sim` | Starts it in the iOS Simulator you have open |
+| `framebind run ios` | Starts it on a connected iPhone, with your [signing identity and profile](docs/guides/apple-signing-and-distribution.md) |
+| `framebind add framebind-plugin-https` | Adds a plugin or a package, and prints what is left to do for each system |
+| `framebind build release` | Makes the Android APK |
+| `framebind build ios release`, also `linux`, `mac` and `windows` | Makes the package for that system, on that system (for iOS on a Mac). `--sign <name>` signs it. There is no installer ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)) |
+
+`cargo test -p notes` runs the app's tests, with no phone.
 
 ## What an app looks like
 
@@ -43,9 +70,7 @@ pub fn app() -> impl View {
 
 `app` runs once. When `count` changes, only the text that reads it is updated.
 
-## Your first app
-
-Install these first:
+## What you need first
 
 | For | You need |
 | --- | --- |
@@ -55,27 +80,7 @@ Install these first:
 | Linux | a Wayland desktop and a Vulkan driver |
 | Windows | Windows 10 version 1809 or later |
 
-Then make an app:
-
-```sh
-rustup toolchain install 1.101.0
-cargo +1.101.0 install framebind-cli --version 0.1.0 --locked
-framebind create notes
-cd notes
-framebind doctor --fix
-```
-
-`create` writes the counter above as an app for all five systems. `doctor --fix` checks your machine, asks once and installs what it can; it installs no linker, driver or system package.
-
-| Command | What it runs |
-| --- | --- |
-| `framebind run` | The app on the connected Android phone |
-| `framebind run mac` | The app on this Mac |
-| `framebind run ios-sim` | The app in the iOS Simulator you have open |
-| `framebind run linux`, `framebind run windows` | The app on this computer |
-| `cargo test -p notes` | The app's tests, with no phone |
-
-A real iPhone needs a [signing identity and a profile](docs/guides/apple-signing-and-distribution.md). `framebind build linux release` and `build windows release` make an archive to give away, each on its own system, signed with `--sign <name>`; there is no installer ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)).
+`framebind create` writes the counter above as an app, and `framebind doctor` says what is missing on your machine.
 
 ## What works where
 
