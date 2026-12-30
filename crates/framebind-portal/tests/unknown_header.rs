@@ -1,5 +1,6 @@
 //! `zbus` before 6.9.0 stopped reading for good at a message with an unknown header field or flag
-//! (RUSTSEC-2026-0724). Any program on the bus could cut the host off that way.
+//! (RUSTSEC-2026-0724), and before 6.10.0 at one of an unknown type or an invalid one that the bus
+//! passes on (RUSTSEC-2026-0740). Any program on the bus could cut the host off that way.
 #![cfg(target_os = "linux")]
 
 mod fixture;
@@ -21,6 +22,17 @@ const INTERFACE_FIELD: u8 = 2;
 const MEMBER_FIELD: u8 = 3;
 const DESTINATION_FIELD: u8 = 6;
 const SENDER_FIELD: u8 = 7;
+const UNKNOWN_TYPE: u8 = 5;
+
+/// The header fields of another program's signal to `own_name`.
+fn foreign_signal(own_name: &str) -> [(u8, &str); 4] {
+    [
+        (INTERFACE_FIELD, INTERFACE),
+        (MEMBER_FIELD, "Odd"),
+        (DESTINATION_FIELD, own_name),
+        (SENDER_FIELD, ":1.99"),
+    ]
+}
 
 /// Listens to the portal through `connect_to`, passes the listener's bus name to `disturb`, and
 /// returns whether the portal's next signal and an answer after it still arrive.
@@ -100,8 +112,32 @@ fn another_programs_unknown_field_does_not_end_the_reading() {
     }));
 }
 
-/// `zbus` 6.9.0 still stops at a message of an unknown type. A bus lets none through: `dbus-daemon`
-/// refuses it, and so does `dbus-broker` (`driver_dispatch_internal`).
+#[test]
+#[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
+fn a_message_of_an_unknown_type_does_not_end_the_reading() {
+    let bus = TestBus::start();
+    let relay = Relay::before(&bus);
+    let at_relay = Bus::At(relay.address.clone());
+    assert!(still_reads(&bus, at_relay, |own_name| {
+        let mut message = raw_signal(0, PORTAL_PATH, &foreign_signal(own_name));
+        message[1] = UNKNOWN_TYPE;
+        relay.pass_on(&message);
+    }));
+}
+
+#[test]
+#[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
+fn an_invalid_message_does_not_end_the_reading() {
+    let bus = TestBus::start();
+    let relay = Relay::before(&bus);
+    let at_relay = Bus::At(relay.address.clone());
+    assert!(still_reads(&bus, at_relay, |own_name| {
+        relay.pass_on(&raw_signal(0, "no path", &foreign_signal(own_name)));
+    }));
+}
+
+/// A bus lets no message of an unknown type through: `dbus-daemon` refuses it, and so does
+/// `dbus-broker` (`driver_dispatch_internal`).
 #[test]
 #[ignore = "needs dbus-daemon: run with --include-ignored on Linux"]
 fn a_message_of_an_unknown_type_does_not_arrive() {
@@ -112,7 +148,6 @@ fn a_message_of_an_unknown_type_does_not_arrive() {
             (MEMBER_FIELD, "Odd"),
             (DESTINATION_FIELD, own_name),
         ];
-        const UNKNOWN_TYPE: u8 = 5;
         let mut message = raw_signal(0, PORTAL_PATH, &fields);
         message[1] = UNKNOWN_TYPE;
         let program = RawPeer::join(&bus);

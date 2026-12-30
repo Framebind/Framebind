@@ -210,7 +210,7 @@ where
 /// stream, proxy and other clone of the connection first, also after a panic.
 ///
 /// Dropping a stream with a match rule spawns a task that asks the bus to forget the rule (`Drop
-/// for Inner` in `zbus` 6.9.0's `message_stream.rs`), which is why there are tasks to run out.
+/// for Inner` in `zbus`'s `message_stream.rs`), which is why there are tasks to run out.
 pub async fn end_connection(connection: Connection) {
     let Connection { connection, tasks } = connection;
     let end = async {

@@ -156,10 +156,10 @@ xkbcommon-dl = "0.4.2"
 # Path types, transforms and the outline of an icon's stroke. framebind-text has its own fill,
 # derived from zeno's.
 zeno = "0.3.3"
-# 6.9.0 is the first release without RUSTSEC-2026-0724, and there is no fixed 5.x. `proxy` alone:
+# 6.10.0 is the first 6.x without RUSTSEC-2026-0724 and RUSTSEC-2026-0740. `proxy` alone:
 # `default-rt` would start a helper thread, and `tracing` would log whole messages. No released
 # `accesskit_unix` takes zbus 6.
-zbus = { version = "6.9.0", default-features = false, features = ["proxy"] }
+zbus = { version = "6.10.0", default-features = false, features = ["proxy"] }
 zeroize = "1.9.1"
 # Exact: crafted files make earlier versions panic, and the reduced decode and the cancel are new,
 # so a newer version is taken by choice. Without `x86` and `neon` it forbids `unsafe`.
