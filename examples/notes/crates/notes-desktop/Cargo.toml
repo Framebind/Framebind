@@ -14,9 +14,9 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-framebind-desktop = { path = "../../../../crates/framebind-desktop", version = "=0.1.0" }
-framebind-notes-example = { path = "../notes", version = "=0.1.0" }
-framebind-plugin-secure-store-desktop = { path = "../../../../plugins/secure-store/desktop", version = "=0.1.0" }
+framebind-desktop = { path = "../../../../crates/framebind-desktop", version = "=0.1.0-rc.1" }
+framebind-notes-example = { path = "../notes", version = "=0.1.0-rc.1" }
+framebind-plugin-secure-store-desktop = { path = "../../../../plugins/secure-store/desktop", version = "=0.1.0-rc.1" }
 
 [lints]
 workspace = true

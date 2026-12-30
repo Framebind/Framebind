@@ -13,9 +13,9 @@ categories = ["multimedia::images"]
 exclude = ["tests/"]
 
 [dependencies]
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
-framebind-host = { path = "../framebind-host", version = "=0.1.0" }
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 gif.workspace = true
 image-webp.workspace = true
 png.workspace = true

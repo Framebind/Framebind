@@ -18,14 +18,14 @@ name = "framebind_desktop"
 crate-type = ["rlib"]
 
 [dependencies]
-framebind-host = { path = "../framebind-host", version = "=0.1.0" }
-framebind-render = { path = "../framebind-render", version = "=0.1.0" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0-rc.1" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0-rc.1" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-framebind-linux = { path = "../framebind-linux", version = "=0.1.0" }
+framebind-linux = { path = "../framebind-linux", version = "=0.1.0-rc.1" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-framebind-windows = { path = "../framebind-windows", version = "=0.1.0" }
+framebind-windows = { path = "../framebind-windows", version = "=0.1.0-rc.1" }
 
 [features]
 default = ["pictures"]

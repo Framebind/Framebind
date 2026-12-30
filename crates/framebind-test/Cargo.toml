@@ -14,8 +14,8 @@ categories = ["development-tools::testing", "gui"]
 exclude = ["tests/public_api.rs", "tests/halves_pass_on.rs", "tests/color_heap.rs", "tests/font_open_heap.rs", "tests/shaping_heap.rs"]
 
 [dependencies]
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 accesskit.workspace = true
 # Panics on a malformed tree, so every tree that a finder reads is checked with it.
 accesskit_consumer.workspace = true

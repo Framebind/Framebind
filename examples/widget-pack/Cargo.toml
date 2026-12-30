@@ -8,9 +8,9 @@ license.workspace = true
 
 # Only the public API of the framework, as in a widget crate outside this repository.
 [dependencies]
-framebind-core = { path = "../../crates/framebind-core", version = "=0.1.0" }
-framebind-widgets = { path = "../../crates/framebind-widgets", version = "=0.1.0" }
-framebind-plugin-demo = { path = "../../plugins/demo/rust", version = "=0.1.0" }
+framebind-core = { path = "../../crates/framebind-core", version = "=0.1.0-rc.1" }
+framebind-widgets = { path = "../../crates/framebind-widgets", version = "=0.1.0-rc.1" }
+framebind-plugin-demo = { path = "../../plugins/demo/rust", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 # Reads the accessibility tree.

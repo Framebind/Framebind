@@ -15,9 +15,9 @@ exclude = ["tests/public_api.rs", "tests/surface/"]
 
 [dependencies]
 accesskit.workspace = true
-framebind-layout = { path = "../framebind-layout", version = "=0.1.0" }
-framebind-render = { path = "../framebind-render", version = "=0.1.0" }
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-layout = { path = "../framebind-layout", version = "=0.1.0-rc.1" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 # For the character limit of an edit filter.
 unicode-segmentation.workspace = true
 zeroize.workspace = true

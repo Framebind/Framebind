@@ -21,9 +21,9 @@ default-target = "aarch64-apple-darwin"
 targets = []
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
-framebind-plugin-file-picker = { path = "../rust", version = "=0.1.0" }
-framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
+framebind-plugin-file-picker = { path = "../rust", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0-rc.1" }
 zeroize.workspace = true
 
 [target.'cfg(target_vendor = "apple")'.dependencies]

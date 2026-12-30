@@ -21,10 +21,10 @@ name = "framebind_windows"
 crate-type = ["rlib"]
 
 [dependencies]
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
-framebind-host = { path = "../framebind-host", version = "=0.1.0" }
-framebind-render = { path = "../framebind-render", version = "=0.1.0" }
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0-rc.1" }
+framebind-render = { path = "../framebind-render", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 accesskit = { workspace = true }
 
 [target.'cfg(target_os = "windows")'.dependencies.accesskit_windows]
@@ -32,7 +32,7 @@ workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies.framebind-image-decoder]
 path = "../framebind-image-decoder"
-version = "=0.1.0"
+version = "=0.1.0-rc.1"
 optional = true
 
 # Each feature is a module of bindings, with the calls that need it.

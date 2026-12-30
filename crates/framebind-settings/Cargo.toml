@@ -13,7 +13,7 @@ categories = ["config", "gui"]
 exclude = ["tests/public_api.rs"]
 
 [dependencies]
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 framebind-test = { path = "../framebind-test" }

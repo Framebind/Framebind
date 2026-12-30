@@ -12,8 +12,8 @@ name = "framebind_notes_example_android"
 crate-type = ["cdylib"]
 
 [dependencies]
-framebind-android = { path = "../../../../crates/framebind-android", version = "=0.1.0" }
-framebind-notes-example = { path = "../notes", version = "=0.1.0" }
+framebind-android = { path = "../../../../crates/framebind-android", version = "=0.1.0-rc.1" }
+framebind-notes-example = { path = "../notes", version = "=0.1.0-rc.1" }
 
 [lints]
 workspace = true

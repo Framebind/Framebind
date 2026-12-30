@@ -13,21 +13,21 @@ crate-type = ["staticlib"]
 
 [dependencies]
 # The lab measures the gallery.
-framebind-apple = { path = "../framebind-apple", version = "=0.1.0", features = ["lab"] }
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
-framebind-gallery = { path = "../framebind-gallery", version = "=0.1.0" }
-framebind-look-glass = { path = "../framebind-look-glass", version = "=0.1.0" }
-framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+framebind-apple = { path = "../framebind-apple", version = "=0.1.0-rc.1", features = ["lab"] }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
+framebind-gallery = { path = "../framebind-gallery", version = "=0.1.0-rc.1" }
+framebind-look-glass = { path = "../framebind-look-glass", version = "=0.1.0-rc.1" }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0-rc.1" }
 # `scripts/build-apple.sh` reads these lines, so each stays on one line. It links the system
 # frameworks that each half names in its own manifest. Off Apple systems a half answers every call
 # as if it were not registered.
-framebind-plugin-connectivity-apple = { path = "../../plugins/connectivity/apple", version = "=0.1.0" }
-framebind-plugin-demo-apple = { path = "../../plugins/demo/apple", version = "=0.1.0" }
-framebind-plugin-file-picker-apple = { path = "../../plugins/file-picker/apple", version = "=0.1.0" }
-framebind-plugin-https-apple = { path = "../../plugins/https/apple", version = "=0.1.0" }
-framebind-plugin-live-update-apple = { path = "../../plugins/live-update/apple", version = "=0.1.0" }
-framebind-plugin-notifications-apple = { path = "../../plugins/notifications/apple", version = "=0.1.0" }
-framebind-plugin-secure-store-apple = { path = "../../plugins/secure-store/apple", version = "=0.1.0" }
+framebind-plugin-connectivity-apple = { path = "../../plugins/connectivity/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-demo-apple = { path = "../../plugins/demo/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-file-picker-apple = { path = "../../plugins/file-picker/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-https-apple = { path = "../../plugins/https/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-live-update-apple = { path = "../../plugins/live-update/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-notifications-apple = { path = "../../plugins/notifications/apple", version = "=0.1.0-rc.1" }
+framebind-plugin-secure-store-apple = { path = "../../plugins/secure-store/apple", version = "=0.1.0-rc.1" }
 
 [features]
 # A measure build, never one to give away: it allows the gallery's `MEASURE_HOST` and trusts one
@@ -37,9 +37,9 @@ framebind-plugin-secure-store-apple = { path = "../../plugins/secure-store/apple
 lab-https = []
 
 [dev-dependencies]
-framebind-host = { path = "../framebind-host", version = "=0.1.0" }
-framebind-test = { path = "../framebind-test", version = "=0.1.0" }
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-host = { path = "../framebind-host", version = "=0.1.0-rc.1" }
+framebind-test = { path = "../framebind-test", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 
 [lints]
 workspace = true

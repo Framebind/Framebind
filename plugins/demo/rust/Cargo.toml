@@ -14,8 +14,8 @@ sensitive = false
 max-message = 1048576
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
-framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 framebind-test = { path = "../../../crates/framebind-test" }

@@ -13,15 +13,15 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # The lab measures the gallery.
-framebind-android = { path = "../framebind-android", version = "=0.1.0", features = ["lab"] }
-framebind-core = { path = "../framebind-core", version = "=0.1.0" }
-framebind-gallery = { path = "../framebind-gallery", version = "=0.1.0" }
-framebind-look-glass = { path = "../framebind-look-glass", version = "=0.1.0" }
-framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+framebind-android = { path = "../framebind-android", version = "=0.1.0-rc.1", features = ["lab"] }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1" }
+framebind-gallery = { path = "../framebind-gallery", version = "=0.1.0-rc.1" }
+framebind-look-glass = { path = "../framebind-look-glass", version = "=0.1.0-rc.1" }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0-rc.1" }
 
 # Not for Android, where clippy misreads this crate's `thread_local!`.
 [target.'cfg(not(target_os = "android"))'.dev-dependencies]
-framebind-test = { path = "../framebind-test", version = "=0.1.0" }
+framebind-test = { path = "../framebind-test", version = "=0.1.0-rc.1" }
 
 [lints]
 workspace = true

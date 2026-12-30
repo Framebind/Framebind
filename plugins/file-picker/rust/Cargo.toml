@@ -20,7 +20,7 @@ sensitive = true
 max-message = 33619968
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
 zeroize.workspace = true
 
 [dev-dependencies]

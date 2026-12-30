@@ -19,10 +19,10 @@ exclude = ["tests/"]
 frameworks = ["UserNotifications"]
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
 # The app's notification center and its one delegate, which every plugin that posts shares.
-framebind-notice-center = { path = "../../../crates/framebind-notice-center", version = "=0.1.0" }
-framebind-plugin-notifications = { path = "../rust", version = "=0.1.0" }
+framebind-notice-center = { path = "../../../crates/framebind-notice-center", version = "=0.1.0-rc.1" }
+framebind-plugin-notifications = { path = "../rust", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 framebind-test = { path = "../../../crates/framebind-test" }

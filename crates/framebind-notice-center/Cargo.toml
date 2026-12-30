@@ -18,7 +18,7 @@ frameworks = ["UserNotifications"]
 
 [dependencies]
 # `unwind::drop_panic_payload`.
-framebind-text = { path = "../framebind-text", version = "=0.1.0" }
+framebind-text = { path = "../framebind-text", version = "=0.1.0-rc.1" }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 block2 = { workspace = true, features = ["alloc"] }

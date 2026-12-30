@@ -313,7 +313,7 @@ fn a_build_below_17763_fails() {
         assert_eq!(row.level, level, "{build}");
         assert_eq!(row.found, format!("build {build}"));
         if level == Level::Fail {
-            assert_fails_with(&row, "0.1.0 apps need Windows 10 version 1809 or newer");
+            assert_fails_with(&row, "0.1.0-rc.1 apps need Windows 10 version 1809 or newer");
         }
     }
 }

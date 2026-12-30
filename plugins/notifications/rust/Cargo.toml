@@ -22,9 +22,9 @@ sensitive = true
 max-message = 1024
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
 # For `drop_panic_payload`.
-framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0" }
+framebind-text = { path = "../../../crates/framebind-text", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 framebind-test = { path = "../../../crates/framebind-test" }

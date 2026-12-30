@@ -339,7 +339,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-accesskit-android"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -349,7 +349,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-android"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "framebind-accesskit-android",
@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -388,11 +388,11 @@ dependencies = [
 
 [[package]]
 name = "framebind-cli"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 
 [[package]]
 name = "framebind-core"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -405,7 +405,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-gallery",
  "framebind-host",
@@ -416,7 +416,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-gallery"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-gallery-android"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-android",
  "framebind-core",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-gallery-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-apple",
  "framebind-core",
@@ -474,7 +474,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-gallery-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-desktop",
@@ -495,7 +495,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-host"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-gallery",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-image-decoder"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-host",
@@ -525,11 +525,11 @@ dependencies = [
 
 [[package]]
 name = "framebind-layout"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 
 [[package]]
 name = "framebind-linux"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-gallery",
@@ -551,7 +551,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-look-glass"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-gallery",
@@ -562,7 +562,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-motion"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -570,7 +570,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-notes-example"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-look-glass",
@@ -582,7 +582,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-notes-example-android"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-android",
  "framebind-notes-example",
@@ -590,7 +590,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-notes-example-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-apple",
  "framebind-notes-example",
@@ -599,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-notes-example-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-desktop",
  "framebind-notes-example",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-notice-center"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-test",
@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-connectivity"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-connectivity-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-connectivity-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-connectivity",
@@ -653,7 +653,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-demo"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-demo-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-demo-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-demo",
@@ -685,7 +685,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-file-picker"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -694,7 +694,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-file-picker-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-file-picker-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-file-picker",
@@ -724,7 +724,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-https"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -733,7 +733,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-https-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -747,7 +747,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-https-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-host",
@@ -760,7 +760,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-live-update"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -770,7 +770,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-live-update-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -784,7 +784,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-live-update-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-live-update",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-notifications"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -808,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-notifications-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -823,7 +823,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-notifications-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-live-update",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-secure-store"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-secure-store-apple"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "block2",
  "framebind-core",
@@ -862,7 +862,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-plugin-secure-store-desktop"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-plugin-secure-store",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-portal"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "async-executor",
  "async-io",
@@ -889,7 +889,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-render"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "ash",
  "bytemuck",
@@ -904,7 +904,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-settings"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-core",
  "framebind-test",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-test"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -922,7 +922,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-text"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "framebind-render",
  "harfrust",
@@ -935,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-widget-pack-example"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "framebind-core",
@@ -948,7 +948,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-widgets"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -961,7 +961,7 @@ dependencies = [
 
 [[package]]
 name = "framebind-windows"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 dependencies = [
  "accesskit",
  "accesskit_windows",

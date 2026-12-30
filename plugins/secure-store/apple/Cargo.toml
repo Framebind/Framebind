@@ -23,8 +23,8 @@ default-target = "aarch64-apple-darwin"
 targets = []
 
 [dependencies]
-framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0" }
-framebind-plugin-secure-store = { path = "../rust", version = "=0.1.0" }
+framebind-core = { path = "../../../crates/framebind-core", version = "=0.1.0-rc.1" }
+framebind-plugin-secure-store = { path = "../rust", version = "=0.1.0-rc.1" }
 # Wipes every copy of a secret.
 zeroize.workspace = true
 

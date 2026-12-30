@@ -11,15 +11,15 @@ license.workspace = true
 name = "notes"
 
 [dependencies]
-framebind-core = { path = "../../../../crates/framebind-core", version = "=0.1.0" }
-framebind-look-glass = { path = "../../../../crates/framebind-look-glass", version = "=0.1.0" }
-framebind-plugin-secure-store = { path = "../../../../plugins/secure-store/rust", version = "=0.1.0" }
-framebind-settings = { path = "../../../../crates/framebind-settings", version = "=0.1.0" }
-framebind-widgets = { path = "../../../../crates/framebind-widgets", version = "=0.1.0" }
+framebind-core = { path = "../../../../crates/framebind-core", version = "=0.1.0-rc.1" }
+framebind-look-glass = { path = "../../../../crates/framebind-look-glass", version = "=0.1.0-rc.1" }
+framebind-plugin-secure-store = { path = "../../../../plugins/secure-store/rust", version = "=0.1.0-rc.1" }
+framebind-settings = { path = "../../../../crates/framebind-settings", version = "=0.1.0-rc.1" }
+framebind-widgets = { path = "../../../../crates/framebind-widgets", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 # Runs the app in a test, without a device.
-framebind-test = { path = "../../../../crates/framebind-test", version = "=0.1.0" }
+framebind-test = { path = "../../../../crates/framebind-test", version = "=0.1.0-rc.1" }
 
 [lints]
 workspace = true

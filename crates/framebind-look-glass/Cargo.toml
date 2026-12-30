@@ -14,8 +14,8 @@ categories = ["gui"]
 exclude = ["tests/public_api.rs", "tests/tab_shell.rs"]
 
 [dependencies]
-framebind-core = { path = "../framebind-core", version = "=0.1.0", features = ["glass"] }
-framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0" }
+framebind-core = { path = "../framebind-core", version = "=0.1.0-rc.1", features = ["glass"] }
+framebind-widgets = { path = "../framebind-widgets", version = "=0.1.0-rc.1" }
 
 [dev-dependencies]
 framebind-gallery = { path = "../framebind-gallery" }
