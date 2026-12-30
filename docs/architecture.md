@@ -131,7 +131,7 @@ A view is built once. State lives in signals, and a change reruns only the bindi
 
 Files: `framebind-core/src/reactive/`.
 
-- **Handles.** `Signal<T>`, `Memo<T>` and `Scope` are `Copy` and `!Send`: ids into one generational arena. A handle to a freed slot is detectably dead. A handle used in another runtime panics, and so does a reactive call outside `Runtime::enter`. The arena's slots and the elements' lie in blocks of 128 (`blocks/`), so a growing arena copies nothing and holds at most one block that is not needed.
+- **Handles.** `Signal<T>`, `Memo<T>` and `Scope` are `Copy` and `!Send`: ids into one generational arena. A handle to a freed slot is detectably dead. A handle used in another runtime panics, and so does a reactive call outside `Runtime::enter`. The arena's slots, the elements' and those of the layout tree lie in blocks of 16 KiB (`framebind-layout/src/blocks/`), so a growing arena copies nothing and holds at most one block that is not needed.
 - **Signals.** `get` and `with` inside an effect or memo subscribe it. `set` replaces the value, `update` changes it in place. Handlers and timers that may outlive the signal's scope use `try_*`, which do nothing on a dead signal.
 - **Memos** are lazy and tell their readers only when the value differs. They must be pure.
 - **Effects** run once at once, then at each flush after something they read changed. Each run collects its dependencies again.
@@ -216,7 +216,7 @@ Large system fonts are mapped read-only, and only from folders the host names (`
 
 ### Glyphs and atlases
 
-Glyphs are rasterised by the crate's own code (outlines, colour bitmaps, COLR paint graphs) into two atlases, grey and colour, each a shelf packer with eviction and a CPU copy. Changed regions travel with the next frame as uploads. On Metal the CPU writes them into the atlas itself, once no frame that reads it runs, with no staging buffer in between. A new surface gets only the rows that hold glyphs, since a new texture is zero. Only `TextPainter` writes an atlas, and evicted pixels are wiped.
+Glyphs are rasterised by the crate's own code (outlines, colour bitmaps, COLR paint graphs) into two atlases, grey and colour, each a shelf packer with eviction and a CPU copy. The grey one starts smaller on a desktop than on a phone and grows when it is full. Changed regions travel with the next frame as uploads. On Metal the CPU writes them into the atlas itself, once no frame that reads it runs, with no staging buffer in between. A new surface gets only the rows that hold glyphs, since a new texture is zero. Only `TextPainter` writes an atlas, and evicted pixels are wiped.
 
 A glyph is first drawn on the UI thread, in the frame that needs it, so a frame draws new ones **only up to a budget**. A line that needs one more is left out whole, since a line with holes can change a number or a meaning. The app then asks for frames until nothing is owed. If an atlas is full of glyphs in use, the line draws without the missing ones and the frames stop (`framebind-text/src/layout/first_draws/`, `room.rs`).
 
@@ -310,7 +310,7 @@ Three private modules of `framebind-render` are kept apart so they can be tested
 GPU memory holds glyph pixels, a shown password among them.
 
 - **Staging:** the bytes of an upload are wiped at that buffer's next use, and at swapchain teardown. On Metal only pictures pass through staging.
-- **Purge** (`purge/mod.rs`): after a lock or a move to the background the render thread uploads the cleared atlas, presents the masked scene into the swapchain images it gets back, waits for the device, then wipes the instance ring and staging, clears the atlases whose clear is still queued (on Metal the CPU does it in every purge; Vulkan only in the background on Linux; Direct3D not at all), frees released pictures and glass images, and wipes the scenes it kept. Its order matters and is tested with a fake.
+- **Purge** (`purge/mod.rs`): after a lock or a move to the background the render thread uploads the cleared atlas, presents the masked scene into the swapchain images it gets back, waits for the device, then wipes the instance ring and staging, clears the atlases whose clear or replacement is still queued (on Metal the CPU does it in every purge; Vulkan only in the background on Linux; Direct3D not at all), frees released pictures and glass images, and wipes the scenes it kept. Its order matters and is tested with a fake.
 - **Atlas images** are cleared before their memory is freed.
 - **A failed idle wait** other than a lost device means the GPU may still read: nothing is destroyed, and the objects are leaked.
 
@@ -603,7 +603,7 @@ A lab build (the feature `lab`) reads the system property `debug.framebind.rende
 | `DEFAULT_MAX_LEN_BYTES` | 1 MiB | `framebind-text/src/edit/mod.rs` | the text is cut to fit |
 | IME string, `MAX_TEXT_UNITS` | 512 Ki UTF-16 units; the twin of Kotlin's `Clipboard.MAX_PASTE_UNITS`; `FRAMEBIND_MAX_TEXT_UNITS` in `framebind_host.h`, which Swift's paste checks before it makes an array (`HostSession.paste`), and which `framebind_host_ime_edit` and `framebind_host_paste` refuse above | `framebind-host/src/utf16/mod.rs`; `RustBridge.nativeImeEdit` / `nativePaste` docs | the call is rejected whole |
 | IME text query, `MAX_IME_QUERY_UNITS` (Apple), `MAX_QUERY_UNITS` (Android) | 32 Ki units, 32 Ki units (one more for a start inside a surrogate pair); twins, each doc names the other; `FRAMEBIND_MAX_IME_QUERY_UNITS` in `framebind_host.h` | `framebind-apple/src/codes.rs`, `framebind-android/src/ime/mod.rs` | clamped: `framebind_host_ime_text` answers the start of a longer range; `getTextBeforeCursor` and `getTextAfterCursor` cap `n` |
-| Grey atlas, `GREY_ATLAS_INITIAL_PX` → `MAX_GREY_ATLAS_PX` | 1,024 → 2,048 px | `framebind-text/src/layout/mod.rs`: `TextPainter::new`, `TextPainter::with_collection` | least recently used glyphs are evicted; a glyph with still no room is left out and tried again when room may have come |
+| Grey atlas, `GREY_ATLAS_INITIAL_PX` → `MAX_GREY_ATLAS_PX` | 1,024 → 2,048 px, on a desktop from 512 px (`DESKTOP_GREY_ATLAS_INITIAL_PX`) | `framebind-text/src/layout/mod.rs`: `TextPainter::new`, `TextPainter::with_collection`, `TextPainter::for_desktop` | least recently used glyphs are evicted; a glyph with still no room is left out and tried again when room may have come |
 | `GREY_RETRY_PIXELS` | 262,144 px, a sixteenth of the largest grey atlas; the most pixels of a grey glyph that is cheap to rasterise again | `framebind-text/src/layout/room.rs` | a larger glyph that found no room waits 60 frames, not 2, where frames have no budget |
 | `COLOR_ATLAS_INITIAL_PX`, `MAX_COLOR_ATLAS_PX` (colour atlas) | 512 → 1024 px | `framebind-text/src/layout/mod.rs` | the glyph is left out and tried again when room may have come (after 60 frames in a frame without a budget) |
 | `MAX_ICONS`, `MAX_ICON_COMMANDS`, `MAX_ICON_PATH_BYTES` | 1,024, 4,096, 64 KiB | `framebind-text/src/icon/mod.rs` | the icon is refused; one warning |

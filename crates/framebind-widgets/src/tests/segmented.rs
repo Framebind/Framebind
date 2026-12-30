@@ -536,7 +536,8 @@ fn bold_look(input: crate::LookInput) -> crate::Theme {
 }
 
 /// The change frame in a look that bolds the chosen label: two labels are laid out again.
-const BOLD_CHANGE_FRAME_OPS: u64 = 110;
+/// Two operations move one label's shaped texts to a larger block, as it gets a second weight.
+const BOLD_CHANGE_FRAME_OPS: u64 = 112;
 
 #[test]
 fn a_bold_selected_label_reshapes_once_and_then_rests() {

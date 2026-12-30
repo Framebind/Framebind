@@ -45,11 +45,19 @@
 //! A wrapping row without a width of its own differs from CSS in one case. If its children fit at
 //! the width offered to it but not at its content width, it stays on one line and fills the offered
 //! width, where CSS wraps it at its content width.
+//!
+//! # What is promised
+//!
+//! Every name in these docs. The hidden ones are for `framebind-core` and may change in any
+//! release. See the version promise in the docs of `framebind-core`.
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 #![warn(missing_debug_implementations)]
 
+#[doc(hidden)]
+pub mod blocks;
 mod flex;
+mod sizes;
 mod style;
 mod tree;
 

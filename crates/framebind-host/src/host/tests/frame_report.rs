@@ -1,3 +1,5 @@
+use framebind_text::TextPainter;
+
 use super::*;
 use crate::testing::{heap, sample_report};
 use framebind_core::{Dimension, Env, LayoutStyle};

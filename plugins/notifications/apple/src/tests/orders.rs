@@ -56,10 +56,7 @@ impl Device {
     }
 
     fn come_due(&self, choice: u32) {
-        let count = self.center.read(|state| state.scheduled.len());
-        if count > 0 {
-            self.center.come_due(choice as usize % count);
-        }
+        self.center.come_due_if_any(choice as usize);
     }
 }
 

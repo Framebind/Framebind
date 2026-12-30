@@ -427,7 +427,7 @@ let abs_stretch = LayoutStyle {
 
 Layout never panics and never loops on bad values:
 
-- Every style is sanitised when it enters the tree (`new_node`, `set_style`): NaN and infinite
+- Every style is sanitised when it enters the tree, at whichever call: NaN and infinite
   lengths become 0, negative lengths become 0, everything is clamped to `MAX_DP`, and
   percentages are clamped to 100. The same applies to `grow`, `shrink`, `gap` and `inset`.
 - An `aspect_ratio` that is NaN, infinite, 0 or negative becomes `None`. A side the ratio

@@ -1,4 +1,6 @@
-use super::{BLOCK, Blocks};
+use super::{BLOCK_BYTES, Blocks};
+
+const BLOCK: usize = Blocks::<usize>::PER_BLOCK;
 
 #[test]
 fn every_index_finds_its_value_across_blocks() {
@@ -29,4 +31,16 @@ fn growing_moves_no_value() {
     let first: *const usize = list.get(0).expect("pushed");
     (1..10 * BLOCK).for_each(|i| list.push(i));
     assert!(std::ptr::eq(first, list.get(0).expect("pushed")));
+}
+
+#[test]
+fn a_block_fills_its_pages() {
+    struct Slot([u8; 424]);
+    let per_block = Blocks::<Slot>::PER_BLOCK;
+    assert_eq!(per_block, 38);
+    assert!(per_block * size_of::<Slot>() <= BLOCK_BYTES);
+    assert_eq!(Blocks::<[u8; 2 * BLOCK_BYTES]>::PER_BLOCK, 1);
+    let mut list = Blocks::default();
+    list.push(Slot([1; 424]));
+    assert!(!list.is_empty() && list.get(0).is_some_and(|slot| slot.0[0] == 1));
 }

@@ -241,6 +241,8 @@ pub(crate) fn create_with(
         start: config.__window_size_or(MAC_WINDOW_DP),
         smallest: config.min_window_size_dp(),
     };
+    #[cfg(target_os = "macos")]
+    let config = config.__for_desktop();
     let mut core = init_guarded(&errors, || {
         // The shell has no plugins of its own. A call on a channel with no platform half is
         // answered `Missing` at once.

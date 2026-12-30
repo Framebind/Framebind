@@ -2068,9 +2068,9 @@ fn growing_entries_wipes_the_block_they_leave() {
     assert!(v.iter().enumerate().all(|(i, e)| *e == [i as u8 + 1; 32]));
 }
 
-/// The fifth size outgrows the bucket's first block of four.
+/// The first block has room for one size, the second for four.
 #[test]
-fn a_fifth_size_of_a_text_wipes_the_bucket_it_leaves() {
+fn a_bucket_that_grows_wipes_the_block_it_leaves() {
     let mut painter = TextPainter::new(font());
     let mut wipes = Vec::new();
     for px in [10.0, 11.0, 12.0, 13.0, 14.0] {
@@ -2078,5 +2078,5 @@ fn a_fifth_size_of_a_text_wipes_the_bucket_it_leaves() {
         painter.layout("one text at many sizes", &TextStyle::new(px), None);
         wipes.push(list_wipes().0 - before);
     }
-    assert_eq!(wipes, [0, 0, 0, 0, 1]);
+    assert_eq!(wipes, [0, 1, 0, 0, 1]);
 }

@@ -2,6 +2,7 @@
 
 #[cfg(test)]
 use std::cell::Cell;
+use std::hint::black_box;
 use std::rc::Rc;
 
 use framebind_render::color::Rgba;
@@ -135,6 +136,20 @@ impl TextContent {
         }
     }
 
+    /// Takes the content out of a slot that may stay unused for long, and overwrites the lengths it
+    /// leaves there, which tell how long the text was.
+    pub(super) fn move_out(&mut self) -> TextContent {
+        let mut blank = TextContent::new();
+        // `None` would leave the length of an earlier text.
+        blank.plain_text_to_forget = Some(String::new());
+        let content = std::mem::replace(self, blank);
+        // The compiler may leave out a write that nothing reads.
+        black_box(&mut *self);
+        // Nothing to wipe when the blank drops.
+        self.plain_text_to_forget = None;
+        content
+    }
+
     /// Whether the content may be a secret: its style is [`TextStyle::sensitive`], or it is the
     /// editor of a secret field or a secret buffer.
     pub fn holds_secret(&self) -> bool {
@@ -209,6 +224,10 @@ impl TextContent {
         let layout = painter.layout(&self.content, &style, max_width_px);
         if self.layouts.len() == TEXT_LAYOUTS_KEPT {
             self.layouts.remove(0);
+        }
+        // Most texts have one layout, and a list's own first growth makes room for four.
+        if self.layouts.is_empty() {
+            self.layouts.reserve_exact(1);
         }
         self.layouts.push((max_width_px, Rc::new(layout)));
         self.layouts.len() - 1

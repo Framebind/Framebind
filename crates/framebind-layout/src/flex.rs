@@ -349,9 +349,7 @@ fn intrinsic(
 ) -> (f32, f32) {
     let key: SizeKey = [bits(avail.0), bits(avail.1), bits(def.0), bits(def.1)];
     fit_caches(t, id, depth);
-    if let Some(node) = t.node(id)
-        && let Some(&(_, v)) = node.sizes.iter().find(|(k, _)| *k == key)
-    {
+    if let Some(&mut v) = t.node_mut(id).and_then(|node| node.sizes.get_mut(&key)) {
         reuse(t, id, cx, depth);
         return v;
     }
@@ -359,10 +357,7 @@ fn intrinsic(
     let v = intrinsic_uncached(t, id, avail, def, cx, depth);
     leave(t, id, cx, depth, outer);
     if let Some(node) = t.node_mut(id) {
-        if node.sizes.len() >= MAX_CACHED_SIZES {
-            node.sizes.remove(0);
-        }
-        node.sizes.push((key, v));
+        node.sizes.push(key, v);
     }
     v
 }

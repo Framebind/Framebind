@@ -1,9 +1,12 @@
 //! The layout tree: an arena of nodes with generational ids and per-node caches.
 
 use std::fmt;
+use std::hint::black_box;
 
+use crate::blocks::Blocks;
 use crate::flex;
-use crate::style::{LayoutFrame, LayoutStyle};
+use crate::sizes::Sizes;
+use crate::style::{Dimension, LayoutFrame, LayoutStyle, Offsets};
 
 /// A node in a [`LayoutTree`]. The id of a removed node is stale and matches no later node, even
 /// when its slot is reused.
@@ -11,6 +14,16 @@ use crate::style::{LayoutFrame, LayoutStyle};
 pub struct NodeId {
     index: u32,
     generation: u32,
+}
+
+impl NodeId {
+    /// The node's place in the tree. A later node can have the same one.
+    ///
+    /// For `framebind-core`, [outside the version promise](crate#what-is-promised).
+    #[doc(hidden)]
+    pub fn index(self) -> usize {
+        self.index as usize
+    }
 }
 
 /// Measures the leaves of a tree, such as text.
@@ -43,7 +56,7 @@ pub(crate) struct Node {
     pub laid_out: Option<(u32, u32)>,
     /// Cached content sizes, oldest first, at most `flex::MAX_CACHED_SIZES`. Cleared when the node
     /// or a descendant is dirtied.
-    pub sizes: Vec<(SizeKey, (f32, f32))>,
+    pub sizes: Sizes,
     /// The depth `sizes` and `laid_out` were computed at (see `flex::fit_caches`).
     pub cache_depth: usize,
     /// How many levels below this node the cached results depend on. One past the last level laid
@@ -55,15 +68,78 @@ pub(crate) struct Node {
     mark: u32,
 }
 
+impl Node {
+    /// A node without a parent, `style` as it is.
+    fn new(style: LayoutStyle, measured_leaf: bool) -> Node {
+        Node {
+            style,
+            measured_leaf,
+            children: Vec::new(),
+            parent: None,
+            dirty: true,
+            frame: LayoutFrame::default(),
+            laid_out: None,
+            sizes: Sizes::default(),
+            cache_depth: 0,
+            reach: 0,
+            holds_ratio: None,
+            mark: 0,
+        }
+    }
+
+    /// Written over a removed node. A variant without a payload would leave the bytes of the old
+    /// one, so each [`Dimension`] and each `Option` of a number or an id has one here.
+    fn zeros() -> Node {
+        let dp = Dimension::Dp(0.0);
+        let style = LayoutStyle {
+            width: dp,
+            height: dp,
+            min_width: dp,
+            min_height: dp,
+            max_width: dp,
+            max_height: dp,
+            basis: dp,
+            inset: Offsets {
+                top: Some(0.0),
+                end: Some(0.0),
+                bottom: Some(0.0),
+                start: Some(0.0),
+            },
+            aspect_ratio: Some(0.0),
+            ..LayoutStyle::default()
+        };
+        Node {
+            parent: Some(NodeId {
+                index: 0,
+                generation: 0,
+            }),
+            laid_out: Some((0, 0)),
+            ..Node::new(style, false)
+        }
+    }
+}
+
 struct Slot {
     generation: u32,
     node: Option<Node>,
 }
 
+impl Slot {
+    /// Takes the node out and overwrites its place, which may stay unused for long: the size of a
+    /// removed text tells how long the text was.
+    fn take(&mut self) -> Option<Node> {
+        let node = std::mem::replace(self.node.as_mut()?, Node::zeros());
+        // The compiler may leave out a write that nothing reads.
+        black_box(&mut self.node);
+        self.node = None;
+        Some(node)
+    }
+}
+
 /// A tree of styled nodes, and their frames from the last [`LayoutTree::compute`].
 #[derive(Default)]
 pub struct LayoutTree {
-    slots: Vec<Slot>,
+    slots: Blocks<Slot>,
     free: Vec<u32>,
     /// The last stamp handed out by [`LayoutTree::stamps`].
     pub(crate) stamp: u32,
@@ -103,22 +179,9 @@ impl LayoutTree {
     /// [`LayoutTree::compute`] instead of from its children. The style is cleaned as
     /// [`LayoutStyle`] describes.
     pub fn new_node(&mut self, style: LayoutStyle, measured_leaf: bool) -> NodeId {
-        let node = Node {
-            style: flex::sanitize_style(style),
-            measured_leaf,
-            children: Vec::new(),
-            parent: None,
-            dirty: true,
-            frame: LayoutFrame::default(),
-            laid_out: None,
-            sizes: Vec::new(),
-            cache_depth: 0,
-            reach: 0,
-            holds_ratio: None,
-            mark: 0,
-        };
+        let node = Node::new(flex::sanitize_style(style), measured_leaf);
         if let Some(index) = self.free.pop() {
-            let slot = &mut self.slots[index as usize];
+            let slot = (self.slots.get_mut(index as usize)).expect("a freed slot stays");
             slot.node = Some(node);
             NodeId {
                 index,
@@ -154,6 +217,31 @@ impl LayoutTree {
             node.style = flex::sanitize_style(s);
             self.mark_dirty(n);
         }
+    }
+
+    /// As [`LayoutTree::set_style`], but a node that has this style already stays clean. Returns
+    /// whether the style changed.
+    ///
+    /// For `framebind-core`, [outside the version promise](crate#what-is-promised).
+    #[doc(hidden)]
+    pub fn replace_style(&mut self, n: NodeId, s: LayoutStyle) -> bool {
+        let style = flex::sanitize_style(s);
+        match self.node_mut(n) {
+            Some(node) if node.style != style => {
+                node.style = style;
+                self.mark_dirty(n);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The node's style, cleaned as in [`LayoutTree::new_node`]. `None` for a stale id.
+    ///
+    /// For `framebind-core`, [outside the version promise](crate#what-is-promised).
+    #[doc(hidden)]
+    pub fn style(&self, n: NodeId) -> Option<&LayoutStyle> {
+        self.node(n).map(|node| &node.style)
     }
 
     /// Marks `n` and its ancestors dirty, for example because its text changed.
@@ -287,11 +375,12 @@ impl LayoutTree {
         }
         let mut stack = vec![n];
         while let Some(id) = stack.pop() {
-            let slot = &mut self.slots[id.index as usize];
-            if slot.generation != id.generation {
+            let Some(slot) = (self.slots.get_mut(id.index as usize))
+                .filter(|slot| slot.generation == id.generation)
+            else {
                 continue;
-            }
-            if let Some(node) = slot.node.take() {
+            };
+            if let Some(node) = slot.take() {
                 stack.extend(node.children);
                 slot.generation = slot.generation.wrapping_add(1);
                 self.free.push(id.index);

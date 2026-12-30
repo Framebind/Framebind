@@ -7,13 +7,13 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use framebind_layout::blocks::Blocks;
 use framebind_layout::{Dimension, Edges, LayoutFrame, LayoutStyle, LayoutTree, NodeId};
 use framebind_render::color::Rgba;
 use framebind_text::hash::{FxHashMap, FxHashSet};
 use framebind_text::{EditBuffer, TextStyle};
 
 use crate::autofill::AutofillSlot;
-use crate::blocks::Blocks;
 use crate::canvas::Canvas;
 use crate::cursor::Cursor;
 use crate::editable::{EditDecor, EditGeometry, EditMarks};
@@ -121,7 +121,6 @@ pub(crate) struct Element {
     pub scope: Option<Scope>,
     pub parent: Option<ElementId>,
     pub children: Vec<ElementId>,
-    pub style: LayoutStyle,
     /// Its [`Visual`] without the glass ([`Visual::split`]).
     pub visual: PlainVisual,
     pub text: Option<TextContent>,
@@ -182,7 +181,10 @@ static NEXT_TREE: AtomicU32 = AtomicU32::new(1);
 pub(crate) struct Elements {
     slots: Blocks<Slot>,
     free: Vec<u32>,
-    by_node: FxHashMap<NodeId, ElementId>,
+    /// The index of the element that has the node at this place of the layout tree. The place of a
+    /// removed node keeps its old entry.
+    by_node: Vec<u32>,
+    live: usize,
     /// This arena's id, stamped on every handle it hands out.
     tree: u32,
 }
@@ -192,7 +194,8 @@ impl Default for Elements {
         Elements {
             slots: Blocks::default(),
             free: Vec::new(),
-            by_node: FxHashMap::default(),
+            by_node: Vec::new(),
+            live: 0,
             tree: NEXT_TREE.fetch_add(1, Ordering::Relaxed),
         }
     }
@@ -223,7 +226,14 @@ impl Elements {
     }
 
     pub fn by_node(&self, node: NodeId) -> Option<ElementId> {
-        self.by_node.get(&node).copied()
+        let index = *self.by_node.get(node.index())?;
+        let slot = self.slots.get(index as usize)?;
+        (slot.element.as_ref()?.node == node).then_some(ElementId {
+            index,
+            generation: slot.generation,
+            tree: self.tree,
+            _marker: PhantomData,
+        })
     }
 
     fn insert(&mut self, element: Element) -> ElementId {
@@ -250,19 +260,26 @@ impl Elements {
                 _marker: PhantomData,
             }
         };
-        self.by_node.insert(node, id);
+        let place = node.index();
+        if place >= self.by_node.len() {
+            self.by_node.resize(place + 1, u32::MAX);
+        }
+        self.by_node[place] = id.index;
+        self.live += 1;
         id
     }
 
     fn take(&mut self, id: ElementId) -> Option<Element> {
         let slot = self.slot_of_mut(id)?;
-        let element = slot.element.take()?;
+        let text = (slot.element.as_mut()?.text.as_mut()).map(TextContent::move_out);
+        let mut element = slot.element.take()?;
+        element.text = text;
         slot.generation = slot.generation.wrapping_add(1);
         // A slot whose generation wrapped is retired, so an old handle never matches it.
         if slot.generation != 0 {
             self.free.push(id.index);
         }
-        self.by_node.remove(&element.node);
+        self.live -= 1;
         Some(element)
     }
 
@@ -274,9 +291,9 @@ impl Elements {
         self.slots.iter().filter_map(|s| s.element.as_ref())
     }
 
-    /// The number of live elements. Every one has an entry in `by_node`.
+    /// The number of live elements.
     pub(crate) fn live(&self) -> usize {
-        self.by_node.len()
+        self.live
     }
 
     fn all_mut(&mut self) -> impl Iterator<Item = &mut Element> {
@@ -392,15 +409,13 @@ impl Tree {
     }
 
     pub fn new_element(&mut self, text: Option<TextContent>, scope: Option<Scope>) -> ElementId {
-        let style = LayoutStyle::default();
-        let node = self.layout.new_node(style, text.is_some());
+        let node = (self.layout).new_node(LayoutStyle::default(), text.is_some());
         self.changed(true);
         let id = self.elements.insert(Element {
             node,
             scope,
             parent: None,
             children: Vec::new(),
-            style,
             visual: Visual::default().split().0,
             glass: None,
             text,
@@ -661,13 +676,9 @@ impl Tree {
                 style.height = Dimension::Dp(length(icon.size + length(p.top) + length(p.bottom)));
             }
         }
-        if e.style == style {
-            return;
+        if self.layout.replace_style(e.node, style) {
+            self.changed(true);
         }
-        e.style = style;
-        let node = e.node;
-        self.layout.set_style(node, style);
-        self.changed(true);
     }
 
     pub fn set_visual(&mut self, id: ElementId, visual: Visual) {

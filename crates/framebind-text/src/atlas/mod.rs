@@ -312,6 +312,8 @@ pub struct GlyphAtlas {
     size: u32,
     /// The side it starts at and goes back to when cleared.
     initial: u32,
+    /// The side from which a full atlas evicts. A smaller one grows, even if it has stale entries.
+    evicts_from: u32,
     max: u32,
     /// Bytes per pixel: 1 (grey coverage) or 4 (RGBA).
     bpp: u32,
@@ -395,6 +397,7 @@ impl GlyphAtlas {
         let mut atlas = GlyphAtlas {
             size,
             initial: size,
+            evicts_from: size,
             max,
             bpp,
             pixels: vec![0; area(size, bpp)],
@@ -417,6 +420,12 @@ impl GlyphAtlas {
         // Only the upload stream tells the backend the texture size.
         atlas.uploads.push(AtlasUpload::Resize(size));
         atlas
+    }
+
+    /// This atlas, which grows to `side` px before it evicts anything.
+    pub(crate) fn evicting_from(mut self, side: u32) -> Self {
+        self.evicts_from = side.min(self.max);
+        self
     }
 
     /// Returns the work spent since the last call, in units of [`crate::raster::work`].
@@ -705,7 +714,8 @@ impl GlyphAtlas {
         Some(self.put(key, slot))
     }
 
-    /// Finds room: pack, else evict stale entries and repack, else grow, else repack more tightly.
+    /// Finds room: pack, else evict stale entries and repack (from `evicts_from` on), else grow, else
+    /// repack more tightly.
     fn place(&mut self, key: AtlasKey, w: u32, h: u32) -> Option<(u32, u32)> {
         let mut evicted = false;
         let waits = self.packs_first && self.size >= self.max;
@@ -714,7 +724,7 @@ impl GlyphAtlas {
                 self.is_tight = false;
                 return Some(at);
             }
-            if !evicted && !waits {
+            if !evicted && !waits && self.size >= self.evicts_from {
                 evicted = true;
                 if self.taken.stale > 0 && self.evict_stale() {
                     self.repack(&[]);

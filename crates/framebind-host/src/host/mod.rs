@@ -20,8 +20,8 @@ use framebind_render::backend::{FramePacket, RenderBackend};
 use framebind_render::geometry::Size;
 use framebind_render::renderer_config::RendererConfig;
 use framebind_render::report::FrameReport;
+use framebind_text::FontCollection;
 use framebind_text::unwind::drop_panic_payload;
-use framebind_text::{FontCollection, TextPainter};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::app_config::AppConfig;
@@ -304,7 +304,7 @@ impl HostCore {
         let obscured_buttons = ObscuredFilter::new(config.accepts_obscured_touches());
         let page_colors = config.page_colors();
         let (locale, system_accent) = config.start_env();
-        let mut app = config.build(TextPainter::with_collection(fonts));
+        let mut app = config.build(fonts);
         app.set_keep_pictures_in_background(keep_pictures_in_background);
         app.set_first_draws_bounded(true);
         let plugins = QueueNative::new(app.plugin_bridge());

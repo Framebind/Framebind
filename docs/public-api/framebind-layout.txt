@@ -83,3 +83,19 @@ Offsets: #[derive(Clone, Copy, Debug, Default, PartialEq)] pub struct Offsets
 Position: #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)] #[non_exhaustive] pub enum Position
 Position::Absolute: Absolute
 Position::Relative: #[default] Relative
+
+# Hidden, outside the version promise: `#[doc(hidden)]` or a name that starts with `__`.
+LayoutTree::replace_style: pub fn replace_style(&mut self, n: NodeId, s: LayoutStyle) -> bool
+LayoutTree::style: pub fn style(&self, n: NodeId) -> Option<&LayoutStyle>
+NodeId::index: pub fn index(self) -> usize
+blocks: pub mod blocks
+blocks::Blocks: impl<T> Default for Blocks<T>
+blocks::Blocks: impl<T> std::fmt::Debug for Blocks<T>
+blocks::Blocks: pub struct Blocks<T>(_)
+blocks::Blocks::get: [impl<T> Blocks<T>] pub fn get(&self, index: usize) -> Option<&T>
+blocks::Blocks::get_mut: [impl<T> Blocks<T>] pub fn get_mut(&mut self, index: usize) -> Option<&mut T>
+blocks::Blocks::is_empty: [impl<T> Blocks<T>] pub fn is_empty(&self) -> bool
+blocks::Blocks::iter: [impl<T> Blocks<T>] pub fn iter(&self) -> impl Iterator<Item = &T>
+blocks::Blocks::iter_mut: [impl<T> Blocks<T>] pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T>
+blocks::Blocks::len: [impl<T> Blocks<T>] pub fn len(&self) -> usize
+blocks::Blocks::push: [impl<T> Blocks<T>] pub fn push(&mut self, value: T)

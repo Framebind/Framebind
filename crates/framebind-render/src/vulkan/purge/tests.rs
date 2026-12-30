@@ -72,24 +72,40 @@ mod device {
     use crate::renderer_config::RendererConfig;
     use crate::vulkan::headless::Headless;
 
-    /// No frame is drawn (`Purge::off_screen`), so nothing else would clear the atlases.
+    fn clears() -> Vec<TextureUpload> {
+        vec![TextureUpload::Clear, TextureUpload::ColorClear]
+    }
+
     #[test]
     fn an_off_screen_purge_zeroes_the_atlases() {
+        zeroes_the_atlases(clears());
+    }
+
+    /// An atlas that grows drops the clear it had queued, and no frame has replaced the texture.
+    #[test]
+    fn an_off_screen_purge_zeroes_the_atlases_a_resize_waits_for() {
+        zeroes_the_atlases(vec![
+            TextureUpload::Resize(16),
+            TextureUpload::ColorResize(16),
+        ]);
+    }
+
+    /// No frame is drawn (`Purge::off_screen`), so nothing else would clear the atlases.
+    fn zeroes_the_atlases(uploads: Vec<TextureUpload>) {
         let Some(mut gpu) = Headless::new(Size { w: 64, h: 64 }, &RendererConfig::new()) else {
             return;
         };
-        let clears = || vec![TextureUpload::Clear, TextureUpload::ColorClear];
         let shown = gpu.draw(every_kind_scene(), atlas_uploads(), PAGE);
         let before = gpu.backend().presented_frames();
         let purge = Purge {
-            uploads: clears(),
+            uploads,
             presents: 2,
             off_screen: true,
             ..Purge::default()
         };
         gpu.backend_mut().purge(purge).expect("the purge");
         assert_eq!(gpu.backend().presented_frames(), before);
-        // Without the queued clears the next frame samples what the purge left.
+        // Without the queued uploads the next frame samples what the purge left.
         assert_eq!(gpu.backend().flow.pending.len(), 2);
         gpu.backend_mut().flow.pending.clear();
         let after = gpu.draw(every_kind_scene(), Vec::new(), PAGE);

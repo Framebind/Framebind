@@ -135,8 +135,8 @@ impl VulkanBackend {
         unsafe { self.release_glass_now() }
     }
 
-    /// Clears each atlas whose clear is still queued. The uploads stay queued: the next draw clears
-    /// again and then records them.
+    /// Clears each atlas whose clear or replacement is still queued: one that grows drops the clear
+    /// it had queued. The uploads stay queued: the next draw clears again and then records them.
     ///
     /// # Safety
     /// The device is idle.
@@ -145,23 +145,20 @@ impl VulkanBackend {
             return Ok(());
         };
         let steps = [TextureUpload::Clear, TextureUpload::ColorClear];
-        let queued = |clear: &TextureUpload| {
-            let same = std::mem::discriminant(clear);
-            let mut waiting = self.flow.pending.iter();
-            waiting.any(|upload| std::mem::discriminant(upload) == same)
-        };
-        let waits = [queued(&steps[0]), queued(&steps[1])];
         let max_side = self.gpu.limits.max_image_dimension2_d;
+        let waiting = &self.flow.pending;
+        let is_cleared = |atlas: Atlas, texture: &AtlasTexture| {
+            let plan = plan_uploads(waiting, atlas, Some(texture.side), max_side, 0);
+            plan.clear || plan.resize.is_some()
+        };
         let atlases = [
             (Atlas::Grey, self.atlas.as_mut()),
             (Atlas::Color, self.color_atlas.as_mut()),
         ];
         let mut cleared: Vec<_> = atlases
             .into_iter()
-            .zip(waits)
-            .filter(|(_, waits)| *waits)
-            .filter_map(|((atlas, texture), _)| Some((atlas, texture?)))
-            .filter(|(_, texture)| texture.holds_pixels())
+            .filter_map(|(atlas, texture)| Some((atlas, texture?)))
+            .filter(|(atlas, texture)| texture.holds_pixels() && is_cleared(*atlas, texture))
             .collect();
         if cleared.is_empty() {
             return Ok(());

@@ -20,9 +20,9 @@ use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use framebind_layout::blocks::Blocks;
 use framebind_text::hash::FxHashSet;
 
-use crate::blocks::Blocks;
 use crate::unwind::keep_first_panic;
 use room::{Peaks, Queued, enqueue};
 

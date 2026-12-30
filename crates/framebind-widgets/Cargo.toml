@@ -20,6 +20,7 @@ framebind-core = { path = "../framebind-core", version = "=0.1.0" }
 # The consumer panics on a malformed accessibility tree.
 accesskit.workspace = true
 accesskit_consumer.workspace = true
+framebind-layout = { path = "../framebind-layout" }
 framebind-render = { path = "../framebind-render" }
 framebind-text = { path = "../framebind-text" }
 framebind-test = { path = "../framebind-test" }

@@ -953,6 +953,7 @@ dependencies = [
  "accesskit",
  "accesskit_consumer",
  "framebind-core",
+ "framebind-layout",
  "framebind-render",
  "framebind-test",
  "framebind-text",

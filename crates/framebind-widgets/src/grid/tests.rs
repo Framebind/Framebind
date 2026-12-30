@@ -1011,7 +1011,8 @@ fn grid_drag_frame_costs_a_lists() {
 }
 
 /// The heap operations of a drag move that brings in a row of three cells.
-const ROW_ENTRY_OPS: u64 = 177;
+/// One of them is a new block of a tree's slots (`Blocks`), which falls into this frame.
+const ROW_ENTRY_OPS: u64 = 178;
 
 #[test]
 fn grid_row_entry_costs_its_pinned_count() {

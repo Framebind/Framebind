@@ -29,6 +29,8 @@ pub(crate) const SUBPIXEL_BUCKETS: u8 = 4;
 
 /// Initial side of the grey atlas in px (1 MiB).
 const GREY_ATLAS_INITIAL_PX: u32 = 1024;
+/// Initial side of the grey atlas in px (256 KiB) of a painter for a desktop.
+const DESKTOP_GREY_ATLAS_INITIAL_PX: u32 = 512;
 /// Largest side of the grey atlas in px (4 MiB).
 pub(crate) const MAX_GREY_ATLAS_PX: u32 = 2048;
 
@@ -106,6 +108,17 @@ impl TextPainter {
         TextPainter::from_parts(
             fonts,
             GlyphAtlas::new(GREY_ATLAS_INITIAL_PX, MAX_GREY_ATLAS_PX),
+        )
+    }
+
+    /// As [`TextPainter::with_collection`], but the atlas starts at 512 px. The letters of a desktop
+    /// window have few enough pixels for that, those of a phone do not. It grows to 1024 px before
+    /// it evicts a glyph, since evicting has the scene built again.
+    pub fn for_desktop(fonts: FontCollection) -> Self {
+        TextPainter::from_parts(
+            fonts,
+            GlyphAtlas::new(DESKTOP_GREY_ATLAS_INITIAL_PX, MAX_GREY_ATLAS_PX)
+                .evicting_from(GREY_ATLAS_INITIAL_PX),
         )
     }
 

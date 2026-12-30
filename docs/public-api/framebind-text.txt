@@ -197,6 +197,7 @@ TextPainter::draw_layout_scaled: pub fn draw_layout_scaled(&mut self, scene: &mu
 TextPainter::draw_text_layout: pub fn draw_text_layout(&mut self, scene: &mut Scene, layout: &TextLayout, origin: (f32, f32), scale: f32, color: Rgba, turn: &mut TextTurn)
 TextPainter::emoji_without_color: pub fn emoji_without_color(&mut self) -> bool
 TextPainter::fonts_pending: pub fn fonts_pending(&self) -> bool
+TextPainter::for_desktop: pub fn for_desktop(fonts: FontCollection) -> Self
 TextPainter::layout: pub fn layout(&mut self, text: &str, style: &TextStyle, max_width: Option<f32>) -> TextLayout
 TextPainter::new: pub fn new(font: Font) -> Self
 TextPainter::owes_glyphs: pub fn owes_glyphs(&self) -> bool

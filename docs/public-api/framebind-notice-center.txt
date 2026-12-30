@@ -130,6 +130,7 @@ testing::FakeCenter: impl fmt::Debug for FakeCenter
 testing::FakeCenter: pub struct FakeCenter { .. }
 testing::FakeCenter::arrive: pub fn arrive(&self, notice: &FakeNotice) -> Presentation
 testing::FakeCenter::come_due: pub fn come_due(&self, at: usize)
+testing::FakeCenter::come_due_if_any: pub fn come_due_if_any(&self, choice: usize)
 testing::FakeCenter::come_to_front: pub fn come_to_front(&self)
 testing::FakeCenter::deliver_all: pub fn deliver_all(&self)
 testing::FakeCenter::drop_held: pub fn drop_held(&self)

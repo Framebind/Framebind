@@ -65,7 +65,6 @@ mod animation;
 mod announce;
 mod app;
 mod autofill;
-mod blocks;
 mod canvas;
 mod capture_hiding;
 mod cursor;

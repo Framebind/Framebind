@@ -397,11 +397,13 @@ impl FakeCenter {
             state.carry_out_removals(|removal| removal.done_at <= passed);
         });
         let now = self.started + self.read(|state| state.passed);
-        while let Some(at) = self.read(|state| {
+        // Found and taken under one lock: another thread may remove one at the same time.
+        while let Some(notice) = self.read(|state| {
             let mut scheduled = state.scheduled.iter();
-            scheduled.position(|notice| notice.due.is_some_and(|due| due <= now))
+            let at = scheduled.position(|notice| notice.due.is_some_and(|due| due <= now))?;
+            Some(state.scheduled.remove(at))
         }) {
-            self.come_due(at);
+            self.send(notice);
         }
         self.deliver(|notice, passed| notice.lands_at <= passed);
         let due: Vec<_> = self.read(|state| {
@@ -473,6 +475,18 @@ impl FakeCenter {
     pub fn come_due(&self, at: usize) {
         let notice = self.read(|state| state.scheduled.remove(at));
         self.send(notice);
+    }
+
+    /// Makes one of the scheduled notifications come due, picked by `choice`, if there is any. For a
+    /// test in which another thread may remove one at the same time.
+    pub fn come_due_if_any(&self, choice: usize) {
+        let notice = self.read(|state| {
+            let count = state.scheduled.len();
+            (count > 0).then(|| state.scheduled.remove(choice % count))
+        });
+        if let Some(notice) = notice {
+            self.send(notice);
+        }
     }
 
     /// Sets the user's clock ahead, so that the scheduled notification at index `at` seems to have

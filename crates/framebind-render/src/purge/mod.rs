@@ -61,8 +61,8 @@ pub(crate) trait PurgeOps {
     ///
     /// The device is idle.
     unsafe fn wipe_ring_and_staging(&mut self);
-    /// Clears each atlas whose clear is still queued. The queue stays as it is, so the next draw
-    /// clears again. On an error the device may be busy.
+    /// Clears each atlas whose clear or replacement is still queued. The queue stays as it is, so
+    /// the next draw clears again. On an error the device may be busy.
     ///
     /// # Safety
     ///

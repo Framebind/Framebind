@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use framebind_layout::{Edges, LayoutFrame};
+use framebind_layout::{Edges, LayoutFrame, LayoutTree, NodeId};
 use framebind_render::color::Rgba;
 use framebind_render::geometry::Rect;
 use framebind_render::scene::{Picture, Quad, Scene, Shadow, shadow_spread};
@@ -260,8 +260,10 @@ pub(crate) fn paint(
         images,
         warnings,
     } = painters;
+    let layout = &*layout;
     let mut cx = Painting {
         scene,
+        layout,
         text,
         images,
         warnings,
@@ -400,6 +402,7 @@ struct PaintedBox {
 
 struct Painting<'a> {
     scene: &'a mut Scene,
+    layout: &'a LayoutTree,
     text: &'a mut TextPainter,
     images: &'a mut ImageCache,
     warnings: &'a Warnings,
@@ -441,6 +444,11 @@ fn hides(element: &Element) -> bool {
 }
 
 impl Painting<'_> {
+    /// The padding of `node`, in dp.
+    fn padding(&self, node: NodeId) -> Edges {
+        (self.layout.style(node)).map_or(Edges::ZERO, |style| style.padding)
+    }
+
     /// Puts the next on-top element on the stack. False when none is left.
     fn resume_put_off(&mut self, put_off: &[Paint], next: &mut usize) -> bool {
         // The main walk just ended. Its ring goes under the on-top layers.
@@ -500,21 +508,22 @@ impl Painting<'_> {
             self.push_children(element, &at, clip, scroller);
             return;
         }
-        let text_at = element
-            .text
-            .as_mut()
-            .and_then(|t| self.paint_text(t, element.style.padding, &at, scroller));
+        let node = element.node;
+        let text_at = element.text.as_mut().and_then(|t| {
+            let padding = self.padding(node);
+            self.paint_text(t, padding, &at, scroller)
+        });
         if let Some(icon) = &element.icon
             && w > 0.0
             && h > 0.0
         {
-            self.paint_icon(icon, element.style.padding, &at);
+            self.paint_icon(icon, self.padding(node), &at);
         }
         if let Some(image) = element.image.as_deref_mut()
             && w > 0.0
             && h > 0.0
         {
-            self.paint_image(id, image, (v.radii, element.style.padding), &at);
+            self.paint_image(id, image, (v.radii, self.padding(node)), &at);
         }
         let hidden_canvas = w > 0.0
             && h > 0.0

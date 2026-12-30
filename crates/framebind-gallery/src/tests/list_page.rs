@@ -17,11 +17,11 @@ use crate::list_data::Filter;
 const LIST: usize = 0;
 
 /// The heap operations of a tap on a chip, from the touch down to the settled frame.
-const CHIP_OPS: u64 = 8_829;
+const CHIP_OPS: u64 = 8_727;
 /// The heap operations of the second key typed in the search field, to the settled frame. The rows
 /// are kept in `std` hash maps with a random order, so the count moves a little from run to run.
 /// `list_data.rs` has the exact cost of the filter.
-const KEY_OPS: u64 = 8_697;
+const KEY_OPS: u64 = 8_591;
 /// How far a run may be from [`KEY_OPS`]. A search that formatted each title would add at least
 /// 10,000.
 const KEY_OPS_SLACK: u64 = 6;

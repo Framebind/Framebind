@@ -1085,6 +1085,11 @@ impl Ctx<'_> {
         loop {
             let e = if m == 0 { 0 } else { self.line_end(para, s) };
             let last_allowed = self.max_lines == Some(self.out.lines.len() + 1);
+            // Most texts are one line, and a list's own first growth makes room for four.
+            let ends_text = e == m && next_start == self.text.len() && !self.editable;
+            if self.out.lines.is_empty() && (last_allowed || ends_text) {
+                self.out.lines.reserve_exact(1);
+            }
             if last_allowed && (e < m || next_start < self.text.len()) {
                 self.ellipsise(para, base, s, e);
                 return true;

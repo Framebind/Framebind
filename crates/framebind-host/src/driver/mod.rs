@@ -78,6 +78,7 @@ pub fn start_core(fonts: FontCollection, errors: &Log, mut config: AppConfig) ->
     let app_id = config
         .window_identity()
         .map_or("", |identity| identity.app_id());
+    let config = config.__for_desktop();
     let mut core = init_guarded(errors, || {
         HostCore::with_shell_plugins(fonts, errors.clone(), config, ShellPlugins::None)
     })?;

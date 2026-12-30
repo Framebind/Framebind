@@ -20,6 +20,72 @@ fn draw_pushes_one_glyph_per_visible_shaped_glyph() {
 }
 
 #[test]
+fn a_desktop_painter_starts_small_and_grows() {
+    let fonts = || FontCollection::single(font());
+    assert_eq!(TextPainter::with_collection(fonts()).atlas().size(), 1024);
+    let mut p = TextPainter::for_desktop(fonts());
+    assert_eq!(p.atlas().size(), 512);
+    let mut scene = Scene::default();
+    // The largest first, so that the later ones fit beside them.
+    for smaller in 0..8 {
+        let px = 132.0 - 4.0 * smaller as f32;
+        p.draw(&mut scene, "Network", (10.0, 50.0), px, WHITE);
+    }
+    assert_eq!(p.atlas().size(), 1024);
+    assert_eq!(testing::instances(&scene).glyphs.len(), 8 * 7);
+}
+
+/// An app that needs more glyphs than 512 px hold, though never in one frame, would else pack them
+/// again and again.
+#[test]
+fn a_desktop_painter_evicts_only_from_the_size_of_a_phones() {
+    let mut p = TextPainter::for_desktop(FontCollection::single(font()));
+    let mut next = 0;
+    // Fills the atlas with glyphs of 60 px, ages them and adds one more.
+    let mut outgrow = |atlas: &mut GlyphAtlas| {
+        let side = (atlas.size() - 1) / 61;
+        let mut place = |atlas: &mut GlyphAtlas| {
+            next += 1;
+            let glyph = GlyphKey {
+                font_id: 0,
+                glyph: next,
+                px_q: 240,
+                subpx_x: 0,
+                weight: weight::REGULAR,
+            };
+            let bitmap = Bitmap {
+                w: 60,
+                h: 60,
+                left: 0,
+                top: 0,
+                data: vec![200; 60 * 60],
+            };
+            assert!(atlas.insert(glyph, bitmap).is_some());
+        };
+        for _ in atlas.len() as u32..side * side {
+            place(atlas);
+        }
+        for _ in 0..3 {
+            atlas.begin_frame();
+        }
+        let before = (atlas.size(), atlas.generation());
+        place(atlas);
+        (before, (atlas.size(), atlas.generation()))
+    };
+    let ((side, generation), after) = outgrow(p.atlas_mut());
+    assert_eq!(side, 512);
+    assert_eq!(after, (1024, generation), "it grows and moves nothing");
+    let ((side, generation), after) = outgrow(p.atlas_mut());
+    assert_eq!(side, 1024);
+    assert_eq!(after, (1024, generation + 1), "it evicts, as on a phone");
+    // Under memory pressure and at a lock.
+    p.clear_glyphs();
+    assert_eq!(p.atlas().size(), 512);
+    let ((side, generation), after) = outgrow(p.atlas_mut());
+    assert_eq!((side, after), (512, (1024, generation)));
+}
+
+#[test]
 fn with_atlas_sets_the_atlas_size() {
     let mut p = TextPainter::with_atlas(font(), 64, 128);
     assert_eq!(p.atlas().size(), 64);

@@ -47,9 +47,9 @@ const HIDE_LAST_FRAME_OPS: u64 = 42;
 /// The frame that disposes the panel after a fade and a shrink.
 const SHRINK_LAST_FRAME_OPS: u64 = 52;
 /// The frame that lays the new child out over the old one.
-const SWAP_FIRST_FRAME_OPS: u64 = 48;
+const SWAP_FIRST_FRAME_OPS: u64 = 47;
 /// The frame that disposes the old child.
-const SWAP_LAST_FRAME_OPS: u64 = 112;
+const SWAP_LAST_FRAME_OPS: u64 = 111;
 /// The frame that finds a child's new height.
 const RESIZE_FIRST_FRAME_OPS: u64 = 46;
 /// The same with a new width, which is measured in a box with no width first.

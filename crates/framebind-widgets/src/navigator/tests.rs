@@ -1820,7 +1820,7 @@ fn frame_ops(f: &mut Fixture) -> u64 {
 }
 
 /// The heap operations of each frame of a reduced push.
-const REDUCED_PUSH_OPS: [u64; 10] = [30, 5, 4, 4, 4, 4, 4, 4, 4, 4];
+const REDUCED_PUSH_OPS: [u64; 10] = [29, 5, 4, 4, 4, 4, 4, 4, 4, 4];
 
 #[test]
 fn reduced_push_costs_its_pinned_count() {

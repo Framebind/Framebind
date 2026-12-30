@@ -145,10 +145,9 @@ pub struct Offsets {
 /// A node's layout style. Build one with `LayoutStyle { grow: 1.0, ..LayoutStyle::default() }`,
 /// which keeps compiling when a property is added.
 ///
-/// [`LayoutTree::new_node`](crate::LayoutTree::new_node) and
-/// [`LayoutTree::set_style`](crate::LayoutTree::set_style) clean the style: negative, NaN and
-/// infinite values become 0, lengths are capped at [`MAX_DP`](crate::MAX_DP) and percentages at
-/// 100. Negative margins and insets are not supported.
+/// A [`LayoutTree`](crate::LayoutTree) cleans every style it is given: negative, NaN and infinite
+/// values become 0, lengths are capped at [`MAX_DP`](crate::MAX_DP) and percentages at 100.
+/// Negative margins and insets are not supported.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LayoutStyle {
     /// The main axis of the children (`flex-direction`).

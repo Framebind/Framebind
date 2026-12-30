@@ -67,16 +67,16 @@ pub(super) fn retain_wiping<T>(v: &mut Vec<T>, keep: impl FnMut(&T) -> bool) {
 }
 
 /// Makes room in `v` for `more` more entries. As [`reserve_wiped`], for entries that are not
-/// `Copy`.
+/// `Copy`. The first room is exact, because most buckets of the paragraph cache hold one entry.
 pub(super) fn reserve_entries<T>(v: &mut Vec<T>, more: usize) {
     if v.capacity() - v.len() >= more {
         return;
     }
-    let room = v
-        .len()
-        .saturating_add(more)
-        .max(v.capacity().saturating_mul(2))
-        .max(4);
+    let needed = v.len().saturating_add(more);
+    let room = match v.capacity() {
+        0 => needed,
+        had => needed.max(had.saturating_mul(2)).max(4),
+    };
     let mut bigger = Vec::with_capacity(room);
     bigger.append(v);
     wipe_spare(v);

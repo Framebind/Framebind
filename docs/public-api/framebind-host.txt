@@ -712,6 +712,7 @@ vsync_arm::VsyncArm::take_tick: pub fn take_tick(&mut self) -> bool
 
 # Hidden, outside the version promise: `#[doc(hidden)]` or a name that starts with `__`.
 AppConfig::__declared_by_app: pub fn __declared_by_app(self, zero_on_free: ZeroOnFreeChoice) -> AppConfig
+AppConfig::__for_desktop: pub fn __for_desktop(self) -> AppConfig
 AppConfig::__window_size_or: pub fn __window_size_or(&self, default: (u32, u32)) -> Option<(u32, u32)>
 AppConfig::__with_declared_identity: pub fn __with_declared_identity(self, declared: Option<WindowIdentity>) -> AppConfig
 AppConfig::__with_image_decoder: pub fn __with_image_decoder(self, decoder: Arc<dyn ImageDecoder>) -> AppConfig

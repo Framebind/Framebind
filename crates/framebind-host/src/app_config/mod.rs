@@ -10,7 +10,7 @@ use framebind_core::{
     View,
 };
 use framebind_render::renderer_config::RendererConfig;
-use framebind_text::TextPainter;
+use framebind_text::{FontCollection, TextPainter};
 
 use crate::driver::{DEFAULT_HEIGHT_DP, DEFAULT_WIDTH_DP};
 use crate::host::Log;
@@ -63,6 +63,7 @@ pub struct AppConfig {
     window_size_dp: Option<(u32, u32)>,
     min_window_size_dp: Option<(u32, u32)>,
     image_decoder: Option<Arc<dyn ImageDecoder>>,
+    is_for_desktop: bool,
 }
 
 /// The most platform halves of one app ([`AppConfig::platform_half`]). Another one is refused with
@@ -112,6 +113,7 @@ impl AppConfig {
             window_size_dp: None,
             min_window_size_dp: None,
             image_decoder: None,
+            is_for_desktop: false,
         }
     }
 
@@ -521,6 +523,14 @@ impl AppConfig {
         (width.max(least_width), height.max(least_height))
     }
 
+    /// For a host whose app runs in a window of a desktop ([`TextPainter::for_desktop`]).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn __for_desktop(mut self) -> AppConfig {
+        self.is_for_desktop = true;
+        self
+    }
+
     /// The identity that `framebind_desktop::app!` read at compile time. Used if the app set none.
     #[doc(hidden)]
     #[must_use]
@@ -597,7 +607,12 @@ impl AppConfig {
         (locale, self.host_values.system_accent())
     }
 
-    pub(crate) fn build(self, text: TextPainter) -> App {
+    pub(crate) fn build(self, fonts: FontCollection) -> App {
+        let text = if self.is_for_desktop {
+            TextPainter::for_desktop(fonts)
+        } else {
+            TextPainter::with_collection(fonts)
+        };
         let values = self.host_values.with_capture_hiding(self.hide_in_capture);
         (self.root)(text, values)
     }

@@ -514,10 +514,10 @@ fn push_frames(bar: impl FnOnce(Navigator) -> TopBar + 'static) -> Vec<u64> {
 
 /// A push under a root screen with a large bar and Back, which the push enables.
 const LARGE_PUSH_OPS: [u64; 22] = [
-    56, 24, 12, 8, 14, 6, 4, 7, 7, 5, 4, 4, 6, 4, 6, 4, 4, 4, 4, 4, 4, 4,
+    55, 24, 12, 8, 14, 6, 4, 7, 7, 5, 4, 4, 6, 4, 6, 4, 4, 4, 4, 4, 4, 4,
 ];
 const PLAIN_PUSH_OPS: [u64; 22] = [
-    57, 22, 16, 7, 13, 6, 4, 4, 8, 4, 4, 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4,
+    56, 22, 16, 7, 13, 6, 4, 4, 8, 4, 4, 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4,
 ];
 
 #[test]

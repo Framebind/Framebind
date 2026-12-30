@@ -20,7 +20,7 @@ use super::testing::{self, FIELD_KEYS, FRAME_NS, TestInput, TestWindow, never, s
 use super::window_size::{DEFAULT_HEIGHT_DP, DEFAULT_WIDTH_DP};
 use super::{Configure, DISPATCH_PANIC_EXIT_CODE, Driver, guard_dispatch, start_core};
 use crate::AppConfig;
-use crate::host::Log;
+use crate::host::{HostCore, Log};
 use crate::surface::SurfaceWindow;
 use crate::test_support::{TinyDecoder, encoded, fonts};
 use crate::testing::{FakeBackend, heap, lines, recording_log};
@@ -249,6 +249,18 @@ impl Drop for PanickingWindow {
     fn drop(&mut self) {
         panic!("the window's drop panics");
     }
+}
+
+#[test]
+fn a_desktop_starts_with_a_small_atlas() {
+    let (_, log) = recording_log();
+    let log: Log = Arc::new(log);
+    let config = || AppConfig::new(framebind_gallery::gallery);
+    let side = |mut core: HostCore| core.app_mut().text_painter_mut().atlas().size();
+    let desktop = start_core(fonts(), &log, config()).expect("the app builds");
+    assert_eq!(side(desktop), 512);
+    let phone = HostCore::new(fonts(), log, config());
+    assert_eq!(side(phone), 1024);
 }
 
 fn panicking_close() -> Driver<PanickingWindow, TestInput> {

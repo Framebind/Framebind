@@ -783,6 +783,16 @@ fn create_makes_a_host_from_the_system_font() {
 }
 
 #[test]
+fn only_a_mac_starts_with_a_small_atlas() {
+    let host = new_host();
+    let mut held = host_of(host).expect("a live host");
+    let side = held.core_mut().app_mut().text_painter_mut().atlas().size();
+    drop(held);
+    assert_eq!(side, if cfg!(target_os = "macos") { 512 } else { 1024 });
+    framebind_host_destroy(host);
+}
+
+#[test]
 fn create_skips_a_fallback_outside_the_folder() {
     if !system_font_present() {
         return;

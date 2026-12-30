@@ -366,7 +366,7 @@ fn search_field_at_rest_wants_no_frame() {
 
 /// The frame after the first key, which builds the clear button, and the frame after the clear
 /// button empties a field that holds three characters.
-const FIRST_KEY_OPS: u64 = 126;
+const FIRST_KEY_OPS: u64 = 125;
 const CLEAR_OPS: u64 = 70;
 
 #[test]
