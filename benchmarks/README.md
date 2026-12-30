@@ -11,9 +11,10 @@ The bar is the native app, not another cross-platform framework. On Android it i
 | [`android-compose/`](android-compose/README.md) | The gallery's pages in Jetpack Compose and Material 3, written as an Android developer writes a Compose app | The native comparison on Android |
 | `android-views/` | Home, List and Fields with the platform's own views only: no AndroidX, no Compose, no library in the APK. Frozen: no page is added | The leanest native app, as context |
 | [`android-flutter/`](android-flutter/README.md) | Home, Pages, List, Controls, Feed, Sheets and Transition in Flutter with Material 3 | Context only |
+| [`android-one/`](android-one/README.md), [`android-rune/`](android-rune/README.md) | Feed and Transition in One and in Rune | Context: five frameworks on one phone |
 | [`apple-swiftui/`](apple-swiftui/README.md) | The gallery's pages in SwiftUI with the system's own styles | The native comparison on Apple systems |
 
-[`desktop/SPEC.md`](desktop/SPEC.md) describes one dashboard, built in Framebind, GPUI, Rune, AwAUI and One, each in its folder beside it. [`desktop/runner`](desktop/runner/README.md) measures the finished apps on a Mac from outside: processor time and energy, memory, start and the frames that reach the screen. It shows where Framebind stands among desktop frameworks; the bar stays the native app. No results are published here yet.
+[`desktop/SPEC.md`](desktop/SPEC.md) describes one dashboard, built in Framebind, GPUI, Rune, AwAUI and One, each in its folder beside it. [`desktop/runner`](desktop/runner/README.md) measures the finished apps on a Mac from outside: processor time and energy, memory, start and the frames that reach the screen. It shows where Framebind stands among desktop frameworks; the bar stays the native app.
 
 The gallery is Framebind's sample app. None of the comparison apps is published, and their libraries are dependencies of these apps only, never of the framework.
 
@@ -63,6 +64,7 @@ scripts/compare.sh summarise benchmarks/results/android/raw/<file>.tsv
 
 ## What makes the numbers comparable
 
+- **The protections stay on.** The gallery overwrites freed memory with zeros in every run, as your app does, so the numbers include what that costs. Its block on screenshots is off, because the measuring needs pictures.
 - **Release builds of both apps**, compiled ahead of time on the phone (`cmd package compile -m speed -f`), so neither runs half compiled.
 - **One phone**, the same font scale, display size and OS build for both. The script gives no verdict when these differ.
 - **The same input**, by accessibility label and at the same times. Input goes only to the app that has the focus.
@@ -89,12 +91,17 @@ GPU time gets no verdict: Android's figure for a native app includes the wait be
 
 | Report | What it holds |
 | --- | --- |
+| [Five frameworks on a Pixel 8](results/android/2026-12-30-pixel8-five-apps.md) | Framebind, Compose, Flutter, One and Rune: a list and a page change, with power, processor time and memory |
+| [Five frameworks on a Galaxy A53](results/android/2026-12-30-galaxy-a53-five-apps.md) | The same apps on a mid-range phone, without power |
+| [One dashboard on a Mac](results/desktop/2026-12-29-dashboard.md) | Framebind, GPUI, Rune, AwAUI and One: processor time and energy, memory, start and frames |
 | [Lists against Compose](results/android/2026-12-26-poco-lists.md) | Processor time and missed frames on four list screens; pull to refresh without a verdict |
 | [The glass bar against Compose](results/android/2026-12-26-compose-glass.md) | Processor, frames and memory under a glass bar; behind at the start of a fling and in native heap |
 | [The late frame at a fling's start](results/android/2026-12-27-fling-start.md) | A trace and an A/B of the fix, Framebind only |
 | [What an app weighs](results/android/2026-12-26-app-size.md) | Library and APK sizes and what they are made of |
 | [Launch, memory, list and page changes](results/android/2026-12-08-poco-session.md) | A slower cold start than Compose, the first frames of page changes, the clipboard clear in the background |
-| [Feed and transition energy, Pixel 8](results/android/2026-12-04-pixel8-fair-rerun.md) | Power rails against Compose and Flutter |
+| [Feed, page change and dialog energy, Pixel 8](results/android/2026-12-04-pixel8-probe5-island.md) | Power rails against Compose and Flutter; a little behind Compose on the graphics chip |
+| [The run before it](results/android/2026-12-04-pixel8-fair-rerun.md) | The feed and the page change with the apps not compiled first |
+| [List and memory against Compose and Flutter](results/android/2026-11-29-defaults-vs-twins.md) | Processor time per frame and memory at rest, on an older build |
 | [Pixel 6](results/android/2026-11-21-pixel-6.md) | List, memory and `batterystats` estimates against Compose and Flutter, on an older build |
 | [The iPhone's privacy cover](results/apple/2026-12-27-testlab-privacy-cover.md) | What the app switcher keeps. A security check, not a comparison |
 
@@ -106,9 +113,9 @@ The `battery` scenario gives Android's own estimate, which is good for comparing
 
 ## What the numbers cover
 
-- **Android, against Jetpack Compose.** There are no results for the iPhone, the Mac, Linux or Windows.
-- Few phones, and no low-end one.
-- No energy results for the list, grid, glass and image screens.
+- **Android and one Mac.** On Android against Jetpack Compose, on some screens also against Flutter, One and Rune; on the Mac against other desktop frameworks, not against a native app. There are no comparisons on the iPhone, Linux or Windows.
+- Few phones: four in all, one of them mid-range, and no low-end one.
+- No energy results for the grid, glass and image screens on a phone.
 - Runs of a few minutes, no long sessions.
 - The gallery's sample pages, not the screens of a real app.
 - Builds made with the forge compiler, unless a report says otherwise. An app of your own is built with LLVM.
