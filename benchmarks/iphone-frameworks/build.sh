@@ -26,6 +26,7 @@ sim_only="${LAB_SIM_ONLY:-0}"
 flutter_version=3.50.1
 flutter_sha=872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715
 one_version=3.27.1
+one_sha=16a35c8a5de91caef80195ba1d764fe487d64dbc655500a9a6a32b0b45d4f757
 rune_rev=e63df0ba87b88cdaeef2bdb9182fdeec8bc96f8a
 entitlements="$framebind/apple/Gallery/lab/entitlements.plist"
 
@@ -73,16 +74,19 @@ build_flutter() {
 }
 
 build_one() {
-  local app="$work/one-app"
-  curl -fsSL https://onestack.dev/install.sh -o "$work/one-install.sh" || return
-  ONE_VERSION=$one_version ONE_NO_MODIFY_PATH=1 ONE_CLI_PREFIX="$work/one" sh "$work/one-install.sh" >/dev/null || return
+  local app="$work/one-app" program="$work/one/bin/one"
+  # Not One's installer: that takes the program and its checksum from the same server.
+  mkdir -p "$work/one/bin"
+  curl -fsSL -o "$program" "https://r2.peachsim.com/one-cli/$one_version/one-darwin-arm64" || return
+  echo "$one_sha  $program" | shasum -a 256 -c - || return
+  chmod 755 "$program"
   export PATH="$work/one/bin:$PATH"
   ditto "$framebind/benchmarks/android-one" "$app"
   cd "$app" || return
   one check --target ios
-  one build --target ios-simulator --outdir "$work/one-sim" && place "$(only_app "$work/one-sim" 3)" sim one
   device && one build --target ios --outdir "$work/one-ios"
   device && place "$(only_app "$work/one-ios" 4)" device one
+  one build --target ios-simulator --outdir "$work/one-sim" && place "$(only_app "$work/one-sim" 3)" sim one
 }
 
 build_rune() {
