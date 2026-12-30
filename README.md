@@ -7,11 +7,10 @@ You write the screens once, and Framebind draws them itself on the GPU, on Andro
 ```sh
 rustup toolchain install 1.101.0
 cargo +1.101.0 install framebind-cli --version 0.1.0 --locked
-framebind create notes
-cd notes
+framebind create my-app
 ```
 
-This writes an app for all five systems. Start it with `framebind run linux`, `framebind run mac` or `framebind run windows` on your computer, with `framebind run ios-sim` in the iOS Simulator, or with `framebind run` on an Android phone. [All commands](#the-framebind-command) · [What you need first](#what-you-need-first)
+This writes an app for all five systems into the folder `my-app`. In that folder, start it with `framebind run linux`, `framebind run mac` or `framebind run windows` on your computer, with `framebind run ios-sim` in the iOS Simulator, or with `framebind run` on an Android phone. [All commands](#the-framebind-command) · [What you need first](#what-you-need-first)
 
 - **Security.** Made for apps that hold secrets, and on by default. Memory that the app's Rust code frees is overwritten with zeros. A password that is shown hides itself again when you leave the field. When the app goes to the background, what it drew is wiped as well: the text layouts, the glyph atlases with their letter shapes, and the drawing buffers and pictures on the GPU. The memory of a password is locked in RAM, up to the system's limit, so that it is not swapped to disk. A copied password leaves the clipboard after 60 seconds, and Android blocks screenshots. Each system allows a different part of this: [what holds where, and what no framework can protect](docs/security.md#what-each-system-has).
 - **Hardened itself.** No `unsafe` code in the core, the text engine, layout and widgets. 30 fuzz targets attack what it reads from outside, such as fonts, pictures and messages, and tests search freed memory for passwords.
@@ -26,21 +25,27 @@ Framebind draws with Metal on Apple systems, Direct3D 11 on Windows and Vulkan o
 
 ## The `framebind` command
 
-One tool from the first line to the finished package. `framebind --help` lists every option.
+One tool from the first line to the finished package. Run it in the app's folder.
 
 | Command | What it does |
 | --- | --- |
-| `framebind create notes` | Writes a new app for all five systems |
-| `framebind doctor --fix` | Checks your machine and the app, asks once and installs what it can. It installs no linker, driver or system package |
-| `framebind run` | Builds the app and starts it on the connected Android phone |
-| `framebind run linux`, `run mac`, `run windows` | Starts it on this computer |
-| `framebind run ios-sim` | Starts it in the iOS Simulator you have open |
-| `framebind run ios` | Starts it on a connected iPhone, with your [signing identity and profile](docs/guides/apple-signing-and-distribution.md) |
-| `framebind add framebind-plugin-https` | Adds a plugin or a package, and prints what is left to do for each system |
-| `framebind build release` | Makes the Android APK |
-| `framebind build ios release`, also `linux`, `mac` and `windows` | Makes the package for that system, on that system (for iOS on a Mac). `--sign <name>` signs it. There is no installer ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)) |
+| `framebind create <folder>` | Writes a new app for all five systems. `--platforms` takes only some of them, `--id` sets the application id, and `--name` the name under the icon |
+| `framebind doctor [--fix]` | Checks your machine and the app. With `--fix` it asks once and installs what it can, but no linker, driver or system package |
+| `framebind run [system]` | Builds the app and starts it. With no system it starts on the connected Android phone |
+| `framebind add <package>` | Adds a plugin or a Rust package, and prints what is left to do for each system |
+| `framebind build [system] [release]` | Builds the app, and with `release` the package you give away. With no system it makes the Android APK. `--sign <name>` signs the others ([more](docs/guides/building-an-app.md#19-an-app-for-linux-and-windows)) |
+| `cargo test` | Runs the app's tests, with no phone |
 
-`cargo test -p notes` runs the app's tests, with no phone.
+`[system]` is one of these, on a machine that can build for it:
+
+| System | `run` starts the app | `build` works |
+| --- | --- | --- |
+| `linux`, `windows` | On this computer | On that system |
+| `mac` | On this computer | On a Mac |
+| `ios` | On a connected iPhone, with your [signing identity and profile](docs/guides/apple-signing-and-distribution.md) | On a Mac |
+| `ios-sim` | In the iOS Simulator you have open | On a Mac |
+
+`framebind --help` lists every option, `framebind --version` the versions it works with, and `framebind -v` before a command shows each command line that it runs. It makes no installers.
 
 ## What an app looks like
 
