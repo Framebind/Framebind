@@ -3,6 +3,11 @@ package dev.framebind.composetwin
 object StartScreen {
     const val EXTRA_OPEN = "open"
 
+    /** `off` leaves the footer out, so that a power measurement does not pay for its numbers. */
+    const val EXTRA_FOOTER = "footer"
+
+    fun showsFooter(value: String?): Boolean = value != "off"
+
     fun fromExtra(value: String?): Screen = when (value) {
         "feed" -> Screen.FEED
         "sheets" -> Screen.SHEETS

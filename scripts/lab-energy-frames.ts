@@ -133,30 +133,6 @@ export function latencyFrames(latency: Latency, startNs: number, endNs: number):
   };
 }
 
-export type Timestats = { records: number; totalFrames: number; droppedFrames: number };
-
-/**
- * The records of the layers of package [pkg] in `--timestats -dump`, summed: there is one per
- * display and render rate. Null when there is none.
- */
-export function parseTimestats(text: string, pkg: string): Timestats | null {
-  let inRecord = false;
-  const stats: Timestats = { records: 0, totalFrames: 0, droppedFrames: 0 };
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/\r$/, "");
-    if (line.startsWith("layerName = ")) {
-      const name = line.slice("layerName = ".length).replace(/^[0-9a-f]+ /, "");
-      inRecord = name.startsWith(`${pkg}/`) || name.startsWith(`VRI-${pkg}/`);
-      if (inRecord) stats.records++;
-    } else if (inRecord && line.startsWith("totalFrames = ")) {
-      stats.totalFrames += Number(line.slice("totalFrames = ".length));
-    } else if (inRecord && line.startsWith("droppedFrames = ")) {
-      stats.droppedFrames += Number(line.slice("droppedFrames = ".length));
-    }
-  }
-  return stats.records === 0 ? null : stats;
-}
-
 /**
  * Whether a layer belongs to package [pkg]: a window's frame layer `<pkg>/<activity>#<n>` (on
  * Android 16 with the prefix "VRI-"), or a SurfaceView's buffer layer

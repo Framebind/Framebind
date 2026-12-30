@@ -20,6 +20,12 @@ void main() {
     });
   });
 
+  test('the activity and Dart agree on the start without a footer', () {
+    expect(source, contains('NO_FOOTER = "$noFooter"'));
+    expect(pageOf('$feedRoute$noFooter'), feedRoute);
+    expect(pageOf(feedRoute), feedRoute);
+  });
+
   test('the activity doc names controls', () {
     expect(source, contains('`controls`'));
   });

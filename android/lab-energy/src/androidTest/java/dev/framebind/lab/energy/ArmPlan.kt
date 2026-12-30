@@ -29,7 +29,8 @@ internal class ArmApp(
 )
 
 /**
- * An unmeasured arm first, running [label]'s workload: a run's first arm reads high for every app.
+ * An unmeasured arm before the first one, running [label]'s workload: a run's first arm reads high
+ * for every app.
  */
 internal class WarmUp(val label: String, val ms: Long)
 
@@ -46,9 +47,15 @@ internal class ArmPlan(
     val armStartScripts: List<String> = emptyList(),
     /** Whether the gallery logs `frames=`. */
     val frameStats: Boolean = false,
-    val warmUp: WarmUp? = null,
+    val warmUps: List<WarmUp> = emptyList(),
     /** No new arm starts after this: the Test Lab timeout less one arm. */
     val maxTestMs: Long = DEFAULT_MAX_TEST_MS,
+    /** Whether each arm keeps pictures of its screen, taken before the window. */
+    val pictures: Boolean = false,
+    /** String extras every app is started with, besides `open`. */
+    val startExtras: Map<String, String> = emptyMap(),
+    /** Whether each arm keeps the memory its app holds right after the window. */
+    val memory: Boolean = false,
 ) {
     companion object {
         private const val ARM_MS = 60_000L
@@ -68,7 +75,7 @@ internal class ArmPlan(
             beforeScripts = listOf("probe2-0-config.sh", "probe3-before-window.sh"),
             afterScripts = listOf("probe2-0-config.sh", "probe3-after-window.sh"),
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
-            warmUp = WarmUp("G", WARM_UP_MS),
+            warmUps = listOf(WarmUp("G", WARM_UP_MS)),
         )
 
         private val FOUR_FIRST = listOf("floor", "G", "GF", "C", "F", "GF0", "rest")
@@ -94,7 +101,7 @@ internal class ArmPlan(
                 "probe4-sched-copy.sh",
             ),
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
-            warmUp = WarmUp("G", WARM_UP_MS),
+            warmUps = listOf(WarmUp("G", WARM_UP_MS)),
         )
 
         private val SNAPSHOT_BEFORE = listOf(
@@ -128,7 +135,7 @@ internal class ArmPlan(
             beforeScripts = SNAPSHOT_BEFORE,
             afterScripts = SNAPSHOT_AFTER,
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
-            warmUp = WarmUp("Gfeed", WARM_UP_MS),
+            warmUps = listOf(WarmUp("Gfeed", WARM_UP_MS)),
             maxTestMs = 32 * 60_000L,
         )
 
@@ -166,7 +173,7 @@ internal class ArmPlan(
                 "probe7-task-start.sh",
             ),
             frameStats = true,
-            warmUp = WarmUp("S6", WARM_UP_MS),
+            warmUps = listOf(WarmUp("S6", WARM_UP_MS)),
         )
 
         private val EIGHT_FIRST = listOf("feed", "transition").flatMap { screen ->
@@ -203,7 +210,7 @@ internal class ArmPlan(
             afterScripts = COMPOSITOR_AFTER,
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
             frameStats = true,
-            warmUp = WarmUp("Gfeed", WARM_UP_MS),
+            warmUps = listOf(WarmUp("Gfeed", WARM_UP_MS)),
         )
 
         // `GtransitionNoDepth` is left out: a fifth arm does not fit the 25 minute timeout.
@@ -223,7 +230,7 @@ internal class ArmPlan(
             afterScripts = COMPOSITOR_AFTER,
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
             frameStats = true,
-            warmUp = WarmUp("Gtransition", WARM_UP_MS),
+            warmUps = listOf(WarmUp("Gtransition", WARM_UP_MS)),
         )
 
         private val ELEVEN_FIRST = List(3) { listOf("Gtransition", "Ctransition") }.flatten()
@@ -240,7 +247,51 @@ internal class ArmPlan(
             afterScripts = COMPOSITOR_AFTER,
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
             frameStats = true,
-            warmUp = WarmUp("Gtransition", WARM_UP_MS),
+            warmUps = listOf(WarmUp("Gtransition", WARM_UP_MS)),
+        )
+
+        /** The Compose and Flutter apps time every frame for a line that the others do not have. */
+        private val NO_FOOTER = mapOf("footer" to "off")
+
+        private fun onBothScreens(apps: List<String>) =
+            listOf("feed", "transition").flatMap { screen -> apps.map { app -> app + screen } }
+
+        private val THIRTEEN_FIRST = onBothScreens(listOf("G", "C", "F", "O", "R"))
+
+        /** Mixed, so that no app has the early or the late places of all three passes. */
+        private val THIRTEEN_THIRD = onBothScreens(listOf("F", "R", "G", "O", "C"))
+
+        /**
+         * Five apps on the feed and the transition: 30 arms, about 37 of the 45 minutes a test may
+         * take on a phone. Every app runs both screens before the first arm, since some prepare
+         * their GPU programs at their very first start.
+         */
+        val THIRTEEN = ArmPlan(
+            tag = "13",
+            outputDir = "/sdcard/Download/framebind-probe13",
+            armMs = 40_000L,
+            passes = listOf(THIRTEEN_FIRST, THIRTEEN_FIRST.reversed(), THIRTEEN_THIRD),
+            beforeScripts = COMPOSITOR_BEFORE,
+            afterScripts = COMPOSITOR_AFTER,
+            extraVars = mapOf("SKIP_WM_SIZE" to "1"),
+            warmUps = THIRTEEN_FIRST.map { WarmUp(it, ms = 12_000L) },
+            maxTestMs = 42 * 60_000L,
+            startExtras = NO_FOOTER,
+            memory = true,
+        )
+
+        /** One short pass of probe 13 with pictures, to check the five apps on a virtual phone. */
+        val LOOK = ArmPlan(
+            tag = "look",
+            outputDir = "/sdcard/Download/framebind-look",
+            armMs = 12_000L,
+            passes = listOf(THIRTEEN_FIRST),
+            beforeScripts = COMPOSITOR_BEFORE,
+            afterScripts = COMPOSITOR_AFTER,
+            extraVars = mapOf("SKIP_WM_SIZE" to "1"),
+            pictures = true,
+            startExtras = NO_FOOTER,
+            memory = true,
         )
 
         private val SIX_ARMS = listOf("rest", "S6", "S6r", "S6p")
@@ -254,7 +305,7 @@ internal class ArmPlan(
             beforeScripts = SNAPSHOT_BEFORE,
             afterScripts = SNAPSHOT_AFTER,
             extraVars = mapOf("SKIP_WM_SIZE" to "1"),
-            warmUp = WarmUp("rest", WARM_UP_MS),
+            warmUps = listOf(WarmUp("rest", WARM_UP_MS)),
         )
     }
 }

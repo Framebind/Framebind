@@ -63,6 +63,12 @@ void main() {
     expect(t.getRect(find.text('Card 1')).top, greaterThanOrEqualTo(24));
   });
 
+  testWidgets('a start without a footer shows the same page and no footer', (t) async {
+    await startWithRoute(t, '$feedRoute$noFooter');
+    expect(find.text('Card 1'), findsOneWidget);
+    expect(find.byType(FooterLine), findsNothing);
+  });
+
   testWidgets('Done opens the dialog and Close closes it', (t) async {
     final semantics = t.ensureSemantics();
     await startWithRoute(t, sheetsRoute);

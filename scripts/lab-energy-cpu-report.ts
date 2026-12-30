@@ -8,7 +8,7 @@
 // Files of probe 7 add the frame counts and the history of the gallery's threads
 // (lab-energy-frames-report.ts), files of probe 8 and later the compositor's work per frame
 // (lab-energy-compositor-report.ts), transition arms the GPU energy per push and pop
-// (lab-energy-cycle-report.ts).
+// (lab-energy-cycle-report.ts), files of probe 13 the memory after the window.
 //
 // Usage: bun scripts/lab-energy-cpu-report.ts <folder> [--top N] [--logcat <file>] [--gpu-floor <mW>]
 //   --top        threads per process (default 6)
@@ -32,7 +32,7 @@ import { compositorLines } from "./lab-energy-compositor-report.ts";
 import { cycleLines } from "./lab-energy-cycle-report.ts";
 import { frameLines, threadHistoryLines } from "./lab-energy-frames-report.ts";
 import { parseFrameLines, type FrameLine } from "./lab-energy-frames.ts";
-import { formatReport, loadArms, median, spread, type Arm } from "./lab-energy-report.ts";
+import { counts, formatReport, loadArms, median, spread, type Arm } from "./lab-energy-report.ts";
 
 export type ArmCpu = {
   arm: Arm;
@@ -217,6 +217,24 @@ function schedLines(cpuArms: ArmCpu[], top: number): string[] {
   return lines;
 }
 
+/** The memory of an app's processes in MB, from `dumpsys meminfo <package>`, or null without one. */
+export function totalPssMb(meminfo: string): number | null {
+  const totals = [...meminfo.matchAll(/TOTAL PSS:\s+(\d+)/g)].map((m) => Number(m[1]));
+  return totals.length === 0 ? null : totals.reduce((a, b) => a + b, 0) / 1024;
+}
+
+function memoryLines(arms: Arm[]): string[] {
+  const found = arms.map((arm) => ({ label: arm.label, mb: totalPssMb(read(`${arm.prefix}meminfo.txt`) ?? "") }));
+  const known = found.filter((r): r is { label: string; mb: number } => r.mb !== null);
+  if (known.length === 0) return [];
+  const lines = ["", "Memory right after the window (PSS of all the app's processes, MB): median, then [smallest .. largest]"];
+  for (const label of new Set(known.map((r) => r.label))) {
+    const mine = known.filter((r) => r.label === label).map((r) => r.mb);
+    lines.push(`  ${label.padEnd(12)} n=${mine.length}  ${fixed(median(mine))} [${fixed(Math.min(...mine))} .. ${fixed(Math.max(...mine))}]`);
+  }
+  return lines;
+}
+
 export function formatCpuReport(
   arms: Arm[],
   cpuArms: ArmCpu[],
@@ -224,17 +242,20 @@ export function formatCpuReport(
   logcat: FrameLine[] | null = null,
   gpuFloorMw: number | null = null,
 ): string {
+  const counted = arms.filter(counts);
+  const countedCpu = cpuArms.filter((cpu) => counts(cpu.arm));
   return [
     formatReport(arms),
-    ...floorLines(arms),
-    ...overFloorLines(arms),
-    ...threadLines(cpuArms, top),
-    ...clusterLines(cpuArms),
-    ...schedLines(cpuArms, top),
-    ...frameLines(arms, logcat),
-    ...threadHistoryLines(cpuArms, top),
-    ...compositorLines(arms, cpuArms, gpuFloorMw),
-    ...cycleLines(arms, gpuFloorMw),
+    ...floorLines(counted),
+    ...overFloorLines(counted),
+    ...threadLines(countedCpu, top),
+    ...clusterLines(countedCpu),
+    ...schedLines(countedCpu, top),
+    ...frameLines(counted, logcat),
+    ...threadHistoryLines(countedCpu, top),
+    ...compositorLines(counted, countedCpu, gpuFloorMw),
+    ...cycleLines(counted, gpuFloorMw),
+    ...memoryLines(counted),
   ].join("\n");
 }
 

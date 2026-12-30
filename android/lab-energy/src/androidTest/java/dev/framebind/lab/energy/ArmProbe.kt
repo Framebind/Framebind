@@ -22,6 +22,8 @@ internal class ArmProbe(
     private val automation: AutomationSwitch,
     private val plan: ArmPlan,
     private val keepAnimationScales: Boolean = false,
+    /** The one pass to run; the arms keep their numbers, so passes can share a folder. */
+    private val onlyPass: Int? = null,
 ) {
     /**
      * Start and end on three clocks: boot (rails), wall (logcat) and monotonic (SurfaceFlinger).
@@ -52,15 +54,21 @@ internal class ArmProbe(
     private val startedAtMs = SystemClock.elapsedRealtime()
     private val outputDir = plan.outputDir
 
+    /** The pids of traces that ran before the arm started one, separated by spaces. */
+    private var otherTraces = ""
+
     fun cases(): List<ProbeCase> {
         val arms = plan.passes.flatMapIndexed { index, labels -> labels.map { index + 1 to it } }
         val armCases = arms.mapIndexed { index, (round, label) ->
             val number = index + 1
-            ProbeCase("p${plan.tag}a$number", "arm$number$label") { runArm(number, round, label) }
+            round to ProbeCase("p${plan.tag}a$number", "arm$number$label") { runArm(number, round, label) }
+        }.filter { (round, _) -> onlyPass == null || round == onlyPass }.map { it.second }
+        val warmUpCases = plan.warmUps.mapIndexed { index, warmUp ->
+            val number = index + 1
+            ProbeCase("p${plan.tag}w$number", "warmUp$number${warmUp.label}") {
+                runWarmUp("00-warmup-$number", warmUp)
+            }
         }
-        val warmUpCases = plan.warmUp?.let { warmUp ->
-            listOf(ProbeCase("p${plan.tag}w", "warmUp${warmUp.label}") { runWarmUp(warmUp) })
-        } ?: emptyList()
         return listOf(ProbeCase("p${plan.tag}s0", "pinBrightness", ::pinBrightness)) +
             warmUpCases + armCases
     }
@@ -131,7 +139,7 @@ internal class ArmProbe(
      * from the output. A failure is recorded and the run goes on.
      */
     private fun compileApps(): String {
-        val labels = plan.passes.flatten() + listOfNotNull(plan.warmUp?.label)
+        val labels = plan.passes.flatten() + plan.warmUps.map { it.label }
         val packages = labels.map { APPS.getValue(it).packageName }.distinct().filter { it != LAB }
         val lines = packages.map { packageName ->
             val output = shell.runPlain("cmd package compile -m speed -f $packageName")
@@ -161,35 +169,39 @@ internal class ArmProbe(
     }
 
     /** The warm-up's workload, without trace, scripts or arm files. */
-    private fun runWarmUp(warmUp: WarmUp): String {
+    private fun runWarmUp(prefix: String, warmUp: WarmUp): String {
         val app = APPS.getValue(warmUp.label)
         val log = StringBuilder()
         automation.withAccessibility()
         stopAllApps()
-        log.appendLine(setProperty("00-warmup", app.property))
-        val extras = app.openExtra?.let { mapOf("open" to it) } ?: emptyMap()
+        clearTheScreen()
+        log.appendLine(setProperty(prefix, app.property))
+        val extras = startExtras(app)
         val startError = control.startActivity(app.packageName, app.activity, extras)
         Thread.sleep(START_SETTLE_MS)
         val prepared = if (startError == null) prepare(app.kind, log) else null
         if (prepared == null) {
-            writeWarmUp(warmUp, 0L, skipped = true)
+            writeWarmUp(prefix, warmUp, 0L, skipped = true)
             return log.appendLine("warmup_skipped=1").toString()
         }
         log.appendLine("accessibility_off_ok=${flag(automation.withoutAccessibility())}")
         Thread.sleep(A11Y_SETTLE_MS)
         val window = runWindow(app.kind, prepared.points, warmUp.ms)
-        writeWarmUp(warmUp, window.endMs - window.startMs, skipped = false)
+        writeWarmUp(prefix, warmUp, window.endMs - window.startMs, skipped = false)
         return log.appendLine("warmup_window_ms=${window.endMs - window.startMs}").toString()
     }
 
-    private fun writeWarmUp(warmUp: WarmUp, windowMs: Long, skipped: Boolean) {
+    private fun startExtras(app: ArmApp): Map<String, String> =
+        plan.startExtras + (app.openExtra?.let { mapOf("open" to it) } ?: emptyMap())
+
+    private fun writeWarmUp(prefix: String, warmUp: WarmUp, windowMs: Long, skipped: Boolean) {
         val text = listOf(
             "label=${warmUp.label}",
             "requested_ms=${warmUp.ms}",
             "window_ms=$windowMs",
             "skipped=${flag(skipped)}",
         )
-        shell.writeText(outputDir, "00-warmup.txt", text.joinToString("\n"))
+        shell.writeText(outputDir, "$prefix.txt", text.joinToString("\n"))
     }
 
     private fun runArm(number: Int, round: Int, label: String): String {
@@ -200,11 +212,13 @@ internal class ArmProbe(
         val prefix = "arm-" + number.toString().padStart(2, '0')
         val log = StringBuilder()
         automation.withAccessibility()
+        otherTraces = shell.runPlain("pidof perfetto").trim()
         // Before the apps are stopped, so that the trace sees the gallery's start.
         if (plan.armStartScripts.isNotEmpty()) log.appendLine(startArmScripts(prefix))
         stopAllApps()
+        clearTheScreen()
         log.appendLine(setProperty(prefix, app.property))
-        val extras = app.openExtra?.let { mapOf("open" to it) } ?: emptyMap()
+        val extras = startExtras(app)
         val startError = control.startActivity(app.packageName, app.activity, extras)
         if (startError != null) {
             shell.writeText(outputDir, "$prefix-start-error.txt", startError)
@@ -214,22 +228,53 @@ internal class ArmProbe(
         Thread.sleep(START_SETTLE_MS)
         val prepared = prepare(app.kind, log)
         if (prepared == null) {
-            // The taps would miss: no window.
+            // The taps would miss: no window, or one that something covers.
+            shell.runPlain("screencap -p $outputDir/$prefix-not-found.png")
             abandonArmScripts(prefix)
             return log.appendLine("arm_skipped=1 lookup_failed=1").toString()
         }
+        if (plan.pictures) takePictures(prefix, app.kind, prepared.points)
         val measured = measureWindow(prefix, app, prepared.points, log)
+        if (plan.memory) {
+            // Before accessibility is on again, which costs an app memory of its own.
+            shell.run("dumpsys meminfo ${app.packageName} > $outputDir/$prefix-meminfo.txt")
+        }
         val (rowAfter, end) = finishArm(app.kind, log, prepared.rowBefore)
         val rows = listOf(prepared.rowBefore?.first, rowAfter?.first)
         writeMeta(prefix, "arm=$number label=$label round=$round", app, measured, rows, end)
         return log.toString()
     }
 
+    /**
+     * Closes the notification shade and the lock screen: a Pixel of Test Lab came with one of them
+     * over every app of a whole run (2026-12-30). A run with pictures opens the shade first, to
+     * check this.
+     */
+    private fun clearTheScreen() {
+        if (plan.pictures) {
+            shell.runPlain("cmd statusbar expand-notifications")
+            Thread.sleep(START_SETTLE_MS)
+        }
+        shell.runPlain("cmd statusbar collapse")
+        shell.runPlain("wm dismiss-keyguard")
+        Thread.sleep(STOP_SETTLE_MS)
+    }
+
+    /** The first screen and, for the transition, the page it opens. */
+    private fun takePictures(prefix: String, kind: ArmKind, points: List<PointF>) {
+        shell.runPlain("screencap -p $outputDir/$prefix-first.png")
+        if (kind != ArmKind.TRANSITION) return
+        val input = newInput()
+        halfCycle { input.tap(points[0]) }
+        shell.runPlain("screencap -p $outputDir/$prefix-page.png")
+        halfCycle { input.back() }
+    }
+
     /** Null when it failed. */
     private fun prepare(kind: ArmKind, log: StringBuilder): Prepared? = when (kind) {
         ArmKind.LIST_FLINGS, ArmKind.LIST_REST -> Prepared(openListAndReadRow(log), emptyList())
         ArmKind.FEED_FLINGS, ArmKind.SPINNER_REST ->
-            Prepared(checkFeedAndReadCard(log), emptyList())
+            checkFeedAndReadCard(log)?.let { Prepared(it, emptyList()) }
         ArmKind.SHEETS -> steps.prepareSheets(log)?.let { Prepared(cardRow(), it) }
         ArmKind.TRANSITION -> steps.prepareTransition(log)?.let { Prepared(cardRow(), it) }
         ArmKind.FLOOR -> Prepared(null, emptyList())
@@ -294,6 +339,7 @@ internal class ArmProbe(
             "SCHED_MS" to (plan.armMs + SCHED_MARGIN_MS).toString(),
             "SETTLE_S" to TRACE_SETTLE_S.toString(),
             "MAX_WAIT_S" to TRACE_MAX_WAIT_S.toString(),
+            "OTHER_TRACES" to otherTraces,
         )
         val before = windowScript(plan.beforeScripts, vars)
         val traceStarted = valueOf(before, "perfetto_start_exit") == 0
@@ -467,8 +513,12 @@ internal class ArmProbe(
         const val GALLERY = "dev.framebind.gallery"
         const val COMPOSE = "dev.framebind.composetwin"
         const val FLUTTER = "dev.framebind.fluttertwin"
+        const val ONE = "dev.framebind.onetwin"
+        /** One's own activity, which every One app starts with. */
+        const val ONE_ACTIVITY = "dev.peach.core.PeachActivity"
+        const val RUNE = "dev.framebind.runetwin"
         const val LAB = "dev.framebind.lab.energy"
-        val PACKAGES = listOf(GALLERY, COMPOSE, FLUTTER)
+        val PACKAGES = listOf(GALLERY, COMPOSE, FLUTTER, ONE, RUNE)
 
         private fun app(pkg: String, property: String, kind: ArmKind, extra: String? = null) =
             ArmApp(pkg, "$pkg.MainActivity", property, kind, extra)
@@ -477,6 +527,11 @@ internal class ArmProbe(
             "G${kind.metaName}" to app(GALLERY, "report=0,open=$key", kind),
             "C${kind.metaName}" to app(COMPOSE, "", kind, extra),
             "F${kind.metaName}" to app(FLUTTER, "", kind, extra),
+        )
+
+        private fun oneAndRune(kind: ArmKind, extra: String) = mapOf(
+            "O${kind.metaName}" to ArmApp(ONE, ONE_ACTIVITY, "", kind, extra),
+            "R${kind.metaName}" to app(RUNE, "", kind, extra),
         )
 
         /** The sheets workload with the island dialog. */
@@ -503,12 +558,13 @@ internal class ArmProbe(
             "floor" to ArmApp(LAB, "$LAB.LabActivity", "", ArmKind.FLOOR),
         ) + heavy(ArmKind.FEED_FLINGS, "s2", "feed") +
             heavy(ArmKind.SHEETS, "s3", "sheets") +
-            heavy(ArmKind.TRANSITION, "s7", "transition") + islandSheets()
+            heavy(ArmKind.TRANSITION, "s7", "transition") + islandSheets() +
+            oneAndRune(ArmKind.FEED_FLINGS, "feed") + oneAndRune(ArmKind.TRANSITION, "transition")
 
         const val PINNED_BRIGHTNESS = 128
 
         /** Longer than the test, so the screen stays on without input. */
-        const val SCREEN_TIMEOUT_MS = 30 * 60_000
+        const val SCREEN_TIMEOUT_MS = 50 * 60_000
 
         const val FLING_INTERVAL_MS = 3_000L
 

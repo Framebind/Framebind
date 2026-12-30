@@ -261,6 +261,20 @@ export function loadArms(dir: string): Arm[] {
   return arms.sort((a, b) => a.number - b.number);
 }
 
+// The arm did not show the screen it was to measure, or its input did not reach it.
+const FAILED = [/^end state wrong/, /^list did not scroll$/];
+
+/** Whether an arm's numbers count: a failed arm is listed, but is in no median. */
+export function counts(arm: Arm): boolean {
+  return !arm.warnings.some((warning) => FAILED.some((pattern) => pattern.test(warning)));
+}
+
+function leftOutLines(arms: Arm[]): string[] {
+  const failed = arms.filter((arm) => !counts(arm));
+  if (failed.length === 0) return [];
+  return ["", `! ${failed.length} of ${arms.length} arms failed and are in no number below: ${failed.map((arm) => `${arm.number} (${arm.label})`).join(", ")}`];
+}
+
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -303,6 +317,10 @@ export const COMPARISONS: Array<[string, string]> = [
   ["Gisland", "Cisland"],
   ["Gtransition", "Ctransition"],
   ["Gtransition", "Ftransition"],
+  ["Gfeed", "Ofeed"],
+  ["Gfeed", "Rfeed"],
+  ["Gtransition", "Otransition"],
+  ["Gtransition", "Rtransition"],
   // GtransitionNoDepth is a label of older files.
   ["GtransitionNoDepth", "Gtransition"],
   ["GtransitionNoOpaque", "Gtransition"],
@@ -400,19 +418,35 @@ export function animationScaleLines(arms: Arm[]): string[] {
   return [...lines, ""];
 }
 
+/** The number in `00-warmup-<n>.txt`. Runs before 2026-12-30 have one `00-warmup.txt`. */
+function warmUpNumber(name: string): number | null {
+  const found = /^00-warmup(?:-(\d+))?\.txt$/.exec(name);
+  return found ? Number(found[1] ?? 0) : null;
+}
+
 /**
- * The unmeasured arm before the first one (`00-warmup.txt`), since the start of a run reads high
- * for every app.
+ * The unmeasured arms before the first one, since the start of a run reads high for every app, and
+ * the first start of some apps does.
  */
 export function warmUpLines(arms: Arm[]): string[] {
   const folders = [...new Set(arms.map((arm) => dirname(arm.prefix)))];
-  const path = folders.map((folder) => join(folder, "00-warmup.txt")).find((file) => existsSync(file));
-  const meta = path ? parseMeta(readFileSync(path, "utf8")) : {};
-  if (!meta["label"] || !/^\d+$/.test(meta["requested_ms"] ?? "")) {
-    return ["warm-up: not recorded in this run", ""];
+  const metas = folders.flatMap((folder) =>
+    readdirSync(folder)
+      .filter((name) => warmUpNumber(name) !== null)
+      .sort((a, b) => warmUpNumber(a)! - warmUpNumber(b)!)
+      .map((name) => parseMeta(readFileSync(join(folder, name), "utf8"))),
+  ).filter((meta) => meta["label"] && /^\d+$/.test(meta["requested_ms"] ?? ""));
+  if (metas.length === 0) return ["warm-up: not recorded in this run", ""];
+  const ran = metas.filter((meta) => meta["skipped"] !== "1");
+  const lines = metas
+    .filter((meta) => meta["skipped"] === "1")
+    .map((meta) => `! warm-up skipped (${meta["label"]}): the first arm can read high`);
+  if (ran.length > 0) {
+    const seconds = Number(ran[0]["requested_ms"]) / 1000;
+    const names = ran.map((meta) => meta["label"]).join(", ");
+    lines.unshift(`warm-up before the first arm: ${names}, ${seconds} s${ran.length > 1 ? " each" : ""}, not measured`);
   }
-  if (meta["skipped"] === "1") return [`! warm-up skipped (${meta["label"]}): the first arm can read high`, ""];
-  return [`warm-up before the first arm: ${meta["label"]}, ${Number(meta["requested_ms"]) / 1000} s, not measured`, ""];
+  return [...lines, ""];
 }
 
 /**
@@ -437,13 +471,15 @@ export function compileLines(arms: Arm[]): string[] {
 }
 
 export function formatReport(arms: Arm[]): string {
+  const counted = arms.filter(counts);
   return [
     ...animationScaleLines(arms),
     ...compileLines(arms),
     ...warmUpLines(arms),
     ...armLines(arms),
-    ...appLines(arms),
-    ...comparisonLines(arms),
+    ...leftOutLines(arms),
+    ...appLines(counted),
+    ...comparisonLines(counted),
   ].join("\n");
 }
 

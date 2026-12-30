@@ -1,5 +1,6 @@
 package dev.framebind.composetwin
 
+import androidx.compose.ui.text.style.LineHeightStyle
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -7,6 +8,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThemeTest {
+    @Test
+    fun the_first_and_last_line_of_a_text_keep_their_whole_height() {
+        assertEquals(LineHeightStyle.Trim.None, style(Tokens.type.body).lineHeightStyle?.trim)
+    }
+
     private val theme: String by lazy { read("crates/framebind-widgets/src/theme.rs") }
     private val soft: String by lazy { read("crates/framebind-widgets/src/soft.rs") }
 

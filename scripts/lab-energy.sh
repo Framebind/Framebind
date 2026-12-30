@@ -3,8 +3,9 @@
 # builds the probe's two APKs (Gradle module :lab-energy) and prints the `gcloud firebase test
 # android run` command, or runs it with --run.
 # Usage: lab-energy.sh [--probe <n>] [--run] [--no-build] [--animations set|keep]
-#                      [--gallery <apk>] [--compose <apk>] [--flutter <apk>] [--device <spec>]
-#   --probe       what to measure (default 1). C and F need the Compose and the Flutter twin's APK.
+#                      [--gallery <apk>] [--compose <apk>] [--flutter <apk>] [--one <apk>] [--rune <apk>]
+#                      [--device <spec>]
+#   --probe       what to measure (default 1). C, F, O and R need the APK in Compose, Flutter, One and Rune.
 #        1        what a shell can read on the phone
 #        2        what works on a user build: power rails, `dumpsys powerstats`, starting an app
 #        3  C F   energy at a List fling, the gallery with and without its opaque path
@@ -17,11 +18,15 @@
 #        10 C     which trace sources see a live update
 #        11 C     the transition's GPU energy per push and pop
 #        12 C     the cost of starting and advancing a live update
+#        13 CFOR  energy, CPU and frames of five apps on the feed and the transition
 #   --run         run the command with gcloud, after printing it
 #   --no-build    use the probe's APKs of the last build
-#   --animations  probes 3 to 9 and 11: `set` (default) puts the phone's three animation scales to 1
+#   --animations  probes 3 to 9, 11 and 13: `set` (default) puts the phone's three animation scales to 1
 #                 for the run, `keep` leaves them
 #   --gallery, --compose, --flutter   the release APKs (default: where each build writes it)
+#   --one, --rune   the release APKs of these two, with no default
+#   --look        one short pass of probe 13 with pictures and a video, to check the five apps on a
+#                 virtual phone (--device model=MediumPhone.arm,version=36)
 #   --device      gcloud's --device value (default: model=shiba,version=36)
 #
 # The gallery and the twins are not built here (scripts/build-android.sh release, AGENTS.md
@@ -29,17 +34,18 @@
 # project. This script reads and prints no credential and no project id.
 #
 # The probe's files come back in the results bucket, from /sdcard/Download/framebind-probe<n>/. Read
-# them with bun: scripts/lab-energy-report.ts for probe 3, lab-energy-cpu-report.ts for 4 to 9 and
-# 11, lab-energy-sources-report.ts for 10 and lab-energy-live-report.ts for 12. Probes 3 to 9 and 11
-# start with a warm-up of 120 s that is not measured, since the first arm reads high for every app.
+# them with bun: scripts/lab-energy-report.ts for probe 3, lab-energy-cpu-report.ts for 4 to 9, 11
+# and 13, lab-energy-sources-report.ts for 10 and lab-energy-live-report.ts for 12. Probes 3 to 9 and
+# 11 start with a warm-up of 120 s that is not measured, since the first arm reads high for every app,
+# and probe 13 with 12 s of each app on both screens.
 #
 # LAB_ENERGY_ANDROID_DIR (the Gradle root) and LAB_ENERGY_STAMP (the date in the results folder's
 # name) are for the tests.
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 [--probe 1|2|3|4|5|6|7|8|9|10|11|12] [--animations set|keep] [--run] [--no-build]" \
-    "[--gallery <apk>] [--compose <apk>] [--flutter <apk>] [--device <spec>]" >&2
+  echo "usage: $0 [--probe 1|2|3|4|5|6|7|8|9|10|11|12|13] [--animations set|keep] [--run] [--no-build]" \
+    "[--gallery <apk>] [--compose <apk>] [--flutter <apk>] [--one <apk>] [--rune <apk>] [--look] [--device <spec>]" >&2
   exit 2
 }
 
@@ -49,10 +55,13 @@ gallery_apk="$android_dir/gallery/build/outputs/apk/release/gallery-release.apk"
 framebind_dir="$(dirname "$android_dir")"
 compose_apk="$framebind_dir/benchmarks/android-compose/app/build/outputs/apk/release/app-release.apk"
 flutter_apk="$framebind_dir/benchmarks/android-flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+one_apk=""
+rune_apk=""
 device="model=shiba,version=36"
 do_run=0
 do_build=1
 probe=1
+look=0
 animations="set"
 
 while [ $# -gt 0 ]; do
@@ -68,7 +77,7 @@ while [ $# -gt 0 ]; do
     --probe)
       [ $# -ge 2 ] || usage
       case "$2" in
-        1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12) probe="$2" ;;
+        1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13) probe="$2" ;;
         *) usage ;;
       esac
       shift
@@ -90,6 +99,17 @@ while [ $# -gt 0 ]; do
       flutter_apk="$2"
       shift
       ;;
+    --look) look=1 ;;
+    --one)
+      [ $# -ge 2 ] || usage
+      one_apk="$2"
+      shift
+      ;;
+    --rune)
+      [ $# -ge 2 ] || usage
+      rune_apk="$2"
+      shift
+      ;;
     --device)
       [ $# -ge 2 ] || usage
       device="$2"
@@ -100,8 +120,12 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+if [ "$look" -eq 1 ]; then
+  probe=13
+fi
+
 if [ "$animations" = keep ] && { [ "$probe" -lt 3 ] || [ "$probe" -eq 10 ] || [ "$probe" -eq 12 ]; }; then
-  echo "error: --animations keep applies to probes 3 to 9 and 11 (probes 1, 2, 10 and 12 do not touch the scales)" >&2
+  echo "error: --animations keep applies to probes 3 to 9, 11 and 13 (probes 1, 2, 10 and 12 do not touch the scales)" >&2
   exit 2
 fi
 
@@ -117,10 +141,12 @@ if [ ! -f "$gallery_apk" ]; then
 fi
 
 additional_apks="$gallery_apk"
-# Probes 3 to 6 and 8 need both twins, 9 to 12 only the Compose twin.
+# Probes 3 to 6 and 8 need both twins, 9 to 12 only the Compose twin, 13 all four.
 twin_apks=()
 if { [ "$probe" -ge 3 ] && [ "$probe" -le 6 ]; } || [ "$probe" -eq 8 ]; then
   twin_apks=("$compose_apk" "$flutter_apk")
+elif [ "$probe" -eq 13 ]; then
+  twin_apks=("$compose_apk" "$flutter_apk" "$one_apk" "$rune_apk")
 elif [ "$probe" -ge 9 ]; then
   twin_apks=("$compose_apk")
 fi
@@ -174,6 +200,14 @@ fi
 if [ "$probe" -eq 12 ]; then
   timeout="15m"
 fi
+if [ "$probe" -eq 13 ]; then
+  # The longest Test Lab allows on a phone.
+  timeout="45m"
+fi
+if [ "$look" -eq 1 ]; then
+  results_dir="framebind-lab-look-$stamp"
+  timeout="20m"
+fi
 
 # --app is the probe's small app. --test instruments that app and reaches the others, which are
 # installed as extra APKs.
@@ -188,15 +222,18 @@ cmd=(
 if [ "$probe" -ge 2 ]; then
   # gcloud passes these on as `am instrument -e probe <n>`.
   env_vars="probe=$probe"
+  if [ "$look" -eq 1 ]; then
+    env_vars="probe=look"
+  fi
   if [ "$animations" = keep ]; then
     env_vars="$env_vars,animations=keep"
   fi
   cmd+=(--environment-variables "$env_vars")
 fi
 cmd+=(--timeout "$timeout")
-if [ "$probe" -eq 11 ] || [ "$probe" -eq 12 ]; then
+if [ "$probe" -ge 11 ] && [ "$look" -eq 0 ]; then
   # Test Lab's recorder is a virtual display that SurfaceFlinger composes with the GPU, which would
-  # change what probes 11 and 12 read.
+  # change what probes 11 to 13 read.
   cmd+=(--no-record-video)
 fi
 cmd+=(

@@ -9,7 +9,7 @@ dumpsys SurfaceFlinger --list > "$D/$PREFIX-sf-list.txt" 2>&1
 code=$?
 names="$(tr -d '\r' < "$D/$PREFIX-sf-list.txt" | sed -e 's/^[[:space:]]*//' -e 's/^RequestedLayerState{//' \
   -e 's/ parentId=.*$//' -e 's/}$//')"
-surface_views="$(echo "$names" | grep -E "^([0-9a-f]+ )?SurfaceView\\[$PKG/.*\\]@[0-9]+\\(BLAST\\)#[0-9]+$")"
+surface_views="$(echo "$names" | grep -E "^([0-9a-f]+ )?SurfaceView\\[$PKG/.*\\](@[0-9]+)?\\(BLAST\\)#[0-9]+$")"
 windows="$(echo "$names" | grep -E "^(VRI-)?$PKG/.*#[0-9]+$")"
 candidates="$surface_views"
 [ -z "$candidates" ] || [ -z "$windows" ] || candidates="$candidates

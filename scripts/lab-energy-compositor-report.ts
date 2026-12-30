@@ -37,10 +37,15 @@ export type CompositorRow = {
 
 const layerKind = (name: string) => (name.replace(/^[0-9a-f]+ /, "").startsWith("SurfaceView[") ? "SurfaceView" : "window");
 
-function compositionOf(arm: Arm, pkg: string): string {
+const layerNumber = (name: string) => /#(\d+)$/.exec(name)?.[1];
+
+/** The table shortens a long name in its middle, so the app's [own] layer is known by its number. */
+function compositionOf(arm: Arm, pkg: string, own: LayerStats | null): string {
   const dump = read(`${arm.prefix}sf-dump.txt`);
   if (dump === null) return "-";
-  const layers = parseHwcLayers(dump).filter((layer) => isAppLayer(layer.name, pkg));
+  const ownNumber = own ? layerNumber(own.name) : undefined;
+  const isOwn = (name: string) => ownNumber !== undefined && layerNumber(name) === ownNumber;
+  const layers = parseHwcLayers(dump).filter((layer) => isAppLayer(layer.name, pkg) || isOwn(layer.name));
   if (layers.length === 0) return "none";
   return layers.length === 1 ? layers[0].compType : layers.map((l) => `${layerKind(l.name)}:${l.compType}`).join(" ");
 }
@@ -70,7 +75,7 @@ export function compositorRow(cpu: ArmCpu): CompositorRow {
     appMs,
     sfMsPerFrame: perFrame(sfMs),
     appMsPerFrame: perFrame(appMs),
-    composition: compositionOf(arm, pkg),
+    composition: compositionOf(arm, pkg, layer),
   };
 }
 

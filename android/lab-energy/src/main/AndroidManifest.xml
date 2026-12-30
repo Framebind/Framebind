@@ -9,6 +9,8 @@
         <package android:name="dev.framebind.gallery" />
         <package android:name="dev.framebind.composetwin" />
         <package android:name="dev.framebind.fluttertwin" />
+        <package android:name="dev.framebind.onetwin" />
+        <package android:name="dev.framebind.runetwin" />
     </queries>
 
     <application

@@ -11,11 +11,12 @@ import {
   type SchedTrace,
 } from "./lab-energy-cpu.ts";
 import {
+  appLayerStats,
   frameStats,
   latencyFrames,
   parseFrameLines,
   parseLatency,
-  parseTimestats,
+  parseTimestatsLayers,
   type FrameLine,
 } from "./lab-energy-frames.ts";
 import { median, type Arm } from "./lab-energy-report.ts";
@@ -32,7 +33,7 @@ export type FrameRow = {
   arm: Arm;
   /** From the gallery's own `frames=` lines. */
   drawn: ReturnType<typeof frameStats> | null;
-  /** From SurfaceFlinger, for the gallery's layer. */
+  /** From SurfaceFlinger, for the app's own layer. */
   presented: number | null;
   dropped: number | null;
   /** Over the layer's last 127 frames. */
@@ -50,7 +51,7 @@ export function frameRow(arm: Arm, logcat: FrameLine[] | null): FrameRow {
   const lines = ownLog ? parseFrameLines(ownLog) : logcat;
   const timed = Number.isFinite(startEpoch) && Number.isFinite(endEpoch);
   const stats = read(`${arm.prefix}sf-timestats.txt`);
-  const timestats = stats ? parseTimestats(stats, meta["package"] ?? "") : null;
+  const timestats = stats ? appLayerStats(parseTimestatsLayers(stats, meta["package"] ?? "")) : null;
   const latencyText = read(`${arm.prefix}sf-latency.txt`);
   const latency = latencyText ? parseLatency(latencyText) : null;
   const tail = latency ? latencyFrames(latency, Number(meta["window_start_mono_ns"]), Number(meta["window_end_mono_ns"])) : null;

@@ -112,6 +112,7 @@ describe("the compositor section of a run on disk", () => {
   const gal = "dev.framebind.gallery";
   const comp = "dev.framebind.composetwin";
   const flu = "dev.framebind.fluttertwin";
+  const rune = "dev.framebind.runetwin";
   const table = (name: string, type: string) => [" Layer name", "  Z | Window Type | Comp Type | Transform", dash, ` ${name}`, `  rel 0 | 1 | ${type} | 0`].join("\n");
   // Gallery: 100 frames, surfaceflinger 3,000 ms (1,000 of it RenderEngine), the app 1,000 ms.
   arm(1, "Gfeed", gal, 100, 200, 100, 100, `VRI-${gal}/${gal}.MainActivity#1`, table(`VRI-${gal}/${gal}.MainActivity#1`, "CLIENT"));
@@ -119,6 +120,8 @@ describe("the compositor section of a run on disk", () => {
   arm(2, "Cfeed", comp, 500, 100, 50, 400, `${comp}/${comp}.MainActivity#2`, table(`${comp}/${comp}.MainActivity#2`, "DEVICE"));
   // Flutter: frames on the SurfaceView. The window layer is composed too, by the client.
   arm(3, "Ffeed", flu, 300, 100, 50, 300, `SurfaceView[${flu}/${flu}.MainActivity]@0(BLAST)#3`, android16);
+  // Rune: Pixels shorten the layer's name in the table.
+  arm(4, "Rfeed", rune, 200, 50, 50, 200, `35e8c02 SurfaceView[${rune}/${rune}.MainActivity](BLAST)#495`, table("35e8c02 SurfaceView[dev.framebind.ru[...]nd.runetwin.MainActivity](BLAST)#495", "DEVICE"));
   const arms = loadArms(dir);
   const report = formatCpuReport(arms, loadCpuArms(arms), 6);
 
@@ -128,6 +131,7 @@ describe("the compositor section of a run on disk", () => {
     expect(report).toMatch(/1\s+Gfeed\s+100\s+2\.5\s+2\s+3000\s+30\.00\s+1000\s+1000\s+10\.00\s+CLIENT/);
     expect(report).toMatch(/2\s+Cfeed\s+400\s+10\.0\s+2\s+1500\s+3\.75\s+500\s+5000\s+12\.50\s+DEVICE/);
     expect(report).toMatch(/3\s+Ffeed\s+300\s+7\.5\s+2\s+1500\s+5\.00\s+500\s+3000\s+10\.00\s+SurfaceView:DEVICE window:CLIENT/);
+    expect(report).toMatch(/4\s+Rfeed\s+200\s+5\.0\s+2\s+1000\s+5\.00\s+500\s+2000\s+10\.00\s+DEVICE/);
   });
 
   test("prints the gallery against each twin", () => {

@@ -19,14 +19,21 @@ if [ -n "$uid" ]; then
 fi
 echo "bstats_uid_lines=$(lines "$D/$PREFIX-bstats-uid.txt")"
 
+# The pids of our own traces: the phone may run one itself, for longer than the whole test.
+own_traces() {
+  for pid in $(pidof perfetto 2> /dev/null); do
+    case " $OTHER_TRACES " in *" $pid "*) ;; *) echo "$pid" ;; esac
+  done
+}
 waited=0
 if [ "$TRACE_STARTED" = 1 ]; then
-  while pidof perfetto > /dev/null 2>&1 && [ "$waited" -lt "$MAX_WAIT_S" ]; do
+  while [ -n "$(own_traces)" ] && [ "$waited" -lt "$MAX_WAIT_S" ]; do
     sleep 1
     waited=$((waited + 1))
   done
 fi
-echo "trace_wait_s=$waited trace_still_running=$(pidof perfetto > /dev/null 2>&1 && echo 1 || echo 0)"
+echo "trace_wait_s=$waited trace_still_running=$([ -n "$(own_traces)" ] && echo 1 || echo 0)"
+echo "other_traces=$(echo "$OTHER_TRACES" | wc -w | tr -d ' ')"
 trace="$TRACE_DIR/fb-rails-$PREFIX.perfetto-trace"
 cp "$trace" "$D/$PREFIX-rails.perfetto-trace" 2> "$D/$PREFIX-cp-output.txt"
 code=$?

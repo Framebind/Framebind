@@ -85,7 +85,7 @@ PATH="$work/bin:$PATH" run_script --no-build --probe 2 --run >/dev/null
 check "--probe 2 --run passes its arguments to gcloud" "$(tail -n 1 "$work/log/gcloud")" \
   "${expected_probe2#gcloud }"
 check "--probe needs a value" "$(run_script --no-build --probe | cut -d'|' -f1)" "2"
-check "--probe 13 is refused" "$(run_script --no-build --probe 13 | cut -d'|' -f1)" "2"
+check "--probe 14 is refused" "$(run_script --no-build --probe 14 | cut -d'|' -f1)" "2"
 
 expected_probe3="gcloud firebase test android run --type instrumentation"
 expected_probe3+=" --app $android/lab-energy/build/outputs/apk/debug/lab-energy-debug.apk"
@@ -160,7 +160,7 @@ check "--probe 10 --run passes its arguments to gcloud" "$(tail -n 1 "$work/log/
   "${expected_probe10#gcloud }"
 check "--animations keep is refused for probe 10" \
   "$(run_script --no-build --probe 10 --animations keep | cut -d'|' -f1)" "2"
-# Only probes 11 and 12 get --no-record-video, right after the timeout.
+# Only probes 11 to 13 get --no-record-video, right after the timeout.
 expected_probe11="${expected_probe9/probe=9/probe=11}"
 expected_probe11="${expected_probe11/probe9-2026/probe11-2026}"
 expected_probe11="${expected_probe11/--timeout 25m/--timeout 25m --no-record-video}"
@@ -194,6 +194,21 @@ check "--probe 12 --run passes its arguments to gcloud" "$(tail -n 1 "$work/log/
   "${expected_probe12#gcloud }"
 check "--animations keep is refused for probe 12" \
   "$(run_script --no-build --probe 12 --animations keep | cut -d'|' -f1)" "2"
+: >"$work/one.apk"
+: >"$work/rune.apk"
+expected_probe13="${expected_probe8/probe=8/probe=13}"
+expected_probe13="${expected_probe13/probe8-2026/probe13-2026}"
+expected_probe13="${expected_probe13/--timeout 25m/--timeout 45m --no-record-video}"
+expected_probe13="${expected_probe13/ --device/,$work/one.apk,$work/rune.apk --device}"
+check "probe 13 prints its command with all five apps" \
+  "$(run_script --no-build --probe 13 --one "$work/one.apk" --rune "$work/rune.apk")" "0|$expected_probe13"
+expected_look="${expected_probe13/probe=13/probe=look}"
+expected_look="${expected_look/energy-probe13-2026/look-2026}"
+expected_look="${expected_look/--timeout 45m --no-record-video/--timeout 20m}"
+check "--look runs the short pass, with Test Lab's video" \
+  "$(run_script --no-build --look --one "$work/one.apk" --rune "$work/rune.apk")" "0|$expected_look"
+check "probe 13 refuses a missing One or Rune APK" \
+  "$(run_script --no-build --probe 13 --rune "$work/rune.apk" | cut -d'|' -f1) $(run_script --no-build --probe 13 --one "$work/one.apk" | cut -d'|' -f1)" "1 1"
 check "probes 3, 4 and 6 keep 30 minutes" \
   "$(for n in 3 4 6; do run_script --no-build --probe $n | grep -c -e '--timeout 30m'; done | tr '\n' ' ')" "1 1 1 "
 # The default adds nothing. `keep` adds to the same --environment-variables value.
@@ -278,7 +293,7 @@ printf '%s\n' '#!/bin/sh' \
   '    if [ -n "$STUB_SF_REFUSE" ]; then echo "Permission Denial: nope"; exit 1; fi' \
   '    case "$2" in' \
   '      --timestats) if [ "$3" = "-dump" ]; then printf "layerName = dev.framebind.gallery/dev.framebind.gallery.MainActivity#123\ntotalFrames = 320\ndroppedFrames = 2\nlayerName = other/x#1\ntotalFrames = 9\n"; fi;;' \
-  '      --list) printf "RequestedLayerState{dev.framebind.gallery/dev.framebind.gallery.MainActivity#123 parentId=5}\nRequestedLayerState{Background for SurfaceView parentId=6}\nRequestedLayerState{dev.framebind.gallery/dev.framebind.gallery.MainActivity#124 parentId=5}\n"; if [ -n "$STUB_SF_SURFACEVIEW" ]; then printf "RequestedLayerState{ab12 SurfaceView[dev.framebind.gallery/dev.framebind.gallery.MainActivity]@0(BLAST)#99 parentId=3}\n"; fi;;' \
+  '      --list) printf "RequestedLayerState{dev.framebind.gallery/dev.framebind.gallery.MainActivity#123 parentId=5}\nRequestedLayerState{Background for SurfaceView parentId=6}\nRequestedLayerState{dev.framebind.gallery/dev.framebind.gallery.MainActivity#124 parentId=5}\n"; if [ -n "$STUB_SF_SURFACEVIEW" ]; then printf "RequestedLayerState{ab12 SurfaceView[dev.framebind.gallery/dev.framebind.gallery.MainActivity]${STUB_SF_AT-@0}(BLAST)#99 parentId=3}\n"; fi;;' \
   '      "") printf "Display 1 HWC layers:\n-----\n Layer name\n  Z | Window Type | Comp Type | Transform\n-----\n dev.framebind.gallery/dev.framebind.gallery.MainActivity#123\n  rel 0 | 1 | DEVICE | 0\n-----\n other#1\n  rel 0 | 1 | CLIENT | 0\n";;' \
   '      --latency) printf "16666666\n1000000000 1000000000 1000000000\n1100000000 1125000000 1130000000\n";;' \
   '    esac;;' \
@@ -431,7 +446,7 @@ check "pids counted" "$(printf '%s\n' "$out" | grep -c 'gallery_pids=1$')" "1"
 # Probe 3's scripts around a window. The perfetto stub takes the config on stdin (`-c -`) or from a
 # file and notes which. STUB_PERFETTO_FAILS makes it exit 1, STUB_PERFETTO_REJECT_INPUT refuse a
 # config with the input source, and each start that gets that far adds a line to
-# $STUB_LOG/perfetto-starts. pidof finds perfetto only while STUB_PERFETTO_RUNNING is set.
+# $STUB_LOG/perfetto-starts. pidof finds the pids in STUB_PERFETTO_RUNNING.
 printf '%s\n' '#!/bin/sh' \
   'out=""; cfg=""' \
   'while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift;; -c) cfg="$2"; shift;; esac; shift; done' \
@@ -443,7 +458,7 @@ printf '%s\n' '#!/bin/sh' \
   'echo 4242' \
   'echo "rails S2S_VDD_G3D" >"$out"' >"$work/bin/perfetto"
 printf '%s\n' '#!/bin/sh' \
-  '[ "$1" = perfetto ] && { [ -n "$STUB_PERFETTO_RUNNING" ] && echo 4242 && exit 0; exit 1; }' \
+  '[ "$1" = perfetto ] && { [ -n "$STUB_PERFETTO_RUNNING" ] && echo "$STUB_PERFETTO_RUNNING" && exit 0; exit 1; }' \
   '[ "$1" = surfaceflinger ] && { echo 600; exit 0; }' \
   '[ "$1" = system_server ] && { [ -n "$STUB_NO_SYSTEM_SERVER" ] || echo 700; exit 0; }' \
   '[ "$1" = dev.framebind.gallery ] && { echo 1234; exit 0; }' \
@@ -483,12 +498,21 @@ check "trace ended before the copy" "$(printf '%s\n' "$out" | grep -c 'trace_sti
 check "trace copied" "$(printf '%s\n' "$out" | grep -c '^trace_copied_bytes=[1-9]')" "1"
 check "trace and config removed" "$(find "$trace_dir" "$config_dir" -type f | wc -l | tr -d ' ')" "0"
 
+arm_probe_kt="$here/../android/lab-energy/src/androidTest/java/dev/framebind/lab/energy/ArmProbe.kt"
 # A trace that never started is not waited for.
 out="$(STUB_PERFETTO_RUNNING=1 run_probe2 "$window_vars" probe2-0-config.sh probe3-after-window.sh)"
 check "a running trace is waited for up to the limit" \
   "$(printf '%s\n' "$out" | grep -c '^trace_wait_s=3 trace_still_running=1$')" "1"
 out="$(STUB_PERFETTO_RUNNING=1 run_probe2 "${window_vars/TRACE_STARTED=\'1\'/TRACE_STARTED=\'0\'}" \
   probe2-0-config.sh probe3-after-window.sh)"
+check "a trace of the phone itself is not waited for" \
+  "$(STUB_PERFETTO_RUNNING='77 4242' run_probe2 "$window_vars
+OTHER_TRACES='4242 77'" probe2-0-config.sh probe3-after-window.sh | grep -c -E '^(trace_wait_s=0 trace_still_running=0|other_traces=2)$')" "2"
+check "our own trace is waited for beside one of the phone" \
+  "$(STUB_PERFETTO_RUNNING='77 4242' run_probe2 "$window_vars
+OTHER_TRACES='77'" probe2-0-config.sh probe3-after-window.sh | grep -c '^trace_wait_s=3 trace_still_running=1$')" "1"
+check "each arm notes the phone's own traces before it starts one" \
+  "$(sed -n '/private fun runArm/,/^    }$/p' "$arm_probe_kt" | grep -n 'otherTraces = shell.runPlain("pidof perfetto")\|startArmScripts(prefix)' | sed 's/:.*otherTraces.*/ pids/; s/:.*startArm.*/ start/' | cut -d' ' -f2 | tr '\n' ' ')" "pids start "
 check "a trace that did not start is not waited for" \
   "$(printf '%s\n' "$out" | grep -c '^trace_wait_s=0 ')" "1"
 
@@ -660,6 +684,9 @@ out="$(STUB_SF_SURFACEVIEW=1 run_probe4 "$task_vars" probe2-0-config.sh probe7-s
 check "a SurfaceView layer is preferred" "$(printf '%s\n' "$out" | grep -c '^sf_layer_is_surfaceview=1$')" "1"
 check "the SurfaceView layer is the first candidate of three" \
   "$(printf '%s\n' "$out" | grep -c 'sf_layer_found=1 sf_layer_candidates=3$')" "1"
+out="$(STUB_SF_SURFACEVIEW=1 STUB_SF_AT="" run_probe4 "$task_vars" probe2-0-config.sh probe7-sf-after.sh)"
+check "a SurfaceView layer without a display number is found too" \
+  "$(printf '%s\n' "$out" | grep -c '^sf_layer_is_surfaceview=1$')" "1"
 check "its name keeps the hex token" "$(head -n 1 "$probe2_dir/arm-01-sf-layer.txt" | cut -c1-13)" "ab12 SurfaceV"
 check "the timestats records of SurfaceView layers are counted" \
   "$(printf '%s\n' "$out" | grep -c '^sf_timestats_layer_records=1$')" "1"
@@ -764,11 +791,15 @@ check "probe 8 turns the frame stats on" "$(printf '%s\n' "$eight" | grep -c 'fr
 check "probe 8 starts no trace at the arm's start" "$(printf '%s\n' "$eight" | grep -c 'armStartScripts\|probe7-task')" "0"
 check "probe 8 runs each app and screen twice, the second pass backwards" \
   "$(printf '%s\n' "$eight" | grep -c 'passes = listOf(EIGHT_FIRST, EIGHT_FIRST.reversed())')" "1"
-check "probe 8's screens are the feed and the transition of three apps" \
-  "$(grep -c 'listOf("feed", "transition").flatMap' "$plan_kt")" "1"
+check "probes 8 and 13 have the feed and the transition as their screens" \
+  "$(grep -c 'listOf("feed", "transition").flatMap' "$plan_kt")" "2"
+thirteen="$(sed -n '/val THIRTEEN = ArmPlan(/,/^        )$/p' "$plan_kt")"
+check "probe 13 runs five apps in three passes, with probe 8's scripts" \
+  "$(grep -c 'onBothScreens(listOf("G", "C", "F", "O", "R"))\|onBothScreens(listOf("F", "R", "G", "O", "C"))' "$plan_kt") $(printf '%s\n' "$thirteen" | grep -c 'passes = listOf(THIRTEEN_FIRST, THIRTEEN_FIRST.reversed(), THIRTEEN_THIRD)\|Scripts = COMPOSITOR_')" "2 3"
+check "probe 13 runs every app on both screens before the first arm" \
+  "$(printf '%s\n' "$thirteen" | grep -c -F 'warmUps = THIRTEEN_FIRST.map { WarmUp(it, ms = 12_000L) }')" "1"
 
 five="$(sed -n '/val FIVE = ArmPlan(/,/^        )$/p' "$plan_kt")"
-arm_probe_kt="$here/../android/lab-energy/src/androidTest/java/dev/framebind/lab/energy/ArmProbe.kt"
 check "probe 5 has 40 s windows" "$(printf '%s\n' "$five" | grep -c 'armMs = 40_000L')" "1"
 check "probe 5 runs the island arms once in each pass, the second pass backwards" \
   "$(grep -c 'listOf("Gisland", "Cisland")' "$plan_kt") $(printf '%s\n' "$five" | grep -c 'passes = listOf(FIVE_FIRST, FIVE_FIRST.reversed())')" "1 1"
@@ -844,17 +875,21 @@ for entry in THREE:G FOUR:G FIVE:Gfeed SIX:rest SEVEN:S6 EIGHT:Gfeed NINE:Gtrans
   name="${entry%%:*}"
   label="${entry#*:}"
   check "the $name plan starts with a warm-up of the $label arm" \
-    "$(plan_block "$name" | grep -c -F "warmUp = WarmUp(\"$label\", WARM_UP_MS)")" "1"
+    "$(plan_block "$name" | grep -c -F "warmUps = listOf(WarmUp(\"$label\", WARM_UP_MS))")" "1"
 done
 # 22 arms of 40 s and the warm-up come to about 1,815 s, so probe 5 has its own guard.
-check "probe 5's guard is 32 minutes, the others' the default 27" \
-  "$(plan_block FIVE | grep -c -F 'maxTestMs = 32 * 60_000L') $(grep -c 'maxTestMs = ' "$plan_kt") $(grep -c -F 'const val DEFAULT_MAX_TEST_MS = 27 * 60_000L' "$plan_kt")" "1 1 1"
+check "probe 5's guard is 32 minutes, probe 13's 42, the others' the default 27" \
+  "$(plan_block FIVE | grep -c -F 'maxTestMs = 32 * 60_000L') $(plan_block THIRTEEN | grep -c -F 'maxTestMs = 42 * 60_000L') $(grep -c 'maxTestMs = ' "$plan_kt") $(grep -c -F 'const val DEFAULT_MAX_TEST_MS = 27 * 60_000L' "$plan_kt")" "1 1 2 1"
+check "the shade and the lock screen are closed before each app and the warm-up" \
+  "$(grep -c '^        clearTheScreen()$' "$arm_probe_kt") $(grep -c 'cmd statusbar collapse\|wm dismiss-keyguard' "$arm_probe_kt")" "2 2"
+check "an arm whose first card is not found is skipped, with a picture" \
+  "$(grep -c 'checkFeedAndReadCard(log)?.let' "$arm_probe_kt") $(grep -c 'not-found.png' "$arm_probe_kt")" "1 1"
 check "the arm guard reads the plan's own limit" \
   "$(grep -c -F 'plan.maxTestMs' "$arm_probe_kt") $(grep -c -F 'const val MAX_TEST_MS' "$arm_probe_kt")" "1 0"
 check "a warm-up case runs between the pin step and the first arm" \
   "$(grep -c -F 'warmUpCases + armCases' "$arm_probe_kt")" "1"
 check "the warm-up writes a record and no arm's meta file" \
-  "$(grep -c -F '"00-warmup.txt"' "$arm_probe_kt") $(grep -c 'writeMeta(' "$arm_probe_kt")" "1 2"
+  "$(grep -c -F '"00-warmup-$number"' "$arm_probe_kt") $(grep -c 'writeMeta(' "$arm_probe_kt")" "1 2"
 warm_up_fun="$(sed -n '/private fun runWarmUp/,/^    }$/p' "$arm_probe_kt")"
 check "the warm-up runs no window script and no start script" \
   "$(printf '%s\n' "$warm_up_fun" | grep -c 'windowScript\|startArmScripts\|writeMeta')" "0"
@@ -875,7 +910,7 @@ check "every arm probe compiles its apps with -m speed -f, as compare.sh does" \
 check "the compile goes through the plain shell form" \
   "$(printf '%s\n' "$compile_fun" | grep -c 'shell.runPlain(')" "1"
 check "the apps compiled are the plan's own: every label of every pass and the warm-up's" \
-  "$(printf '%s\n' "$compile_fun" | grep -c -F 'plan.passes.flatten()') $(printf '%s\n' "$compile_fun" | grep -c -F 'plan.warmUp')" "1 1"
+  "$(printf '%s\n' "$compile_fun" | grep -c -F 'plan.passes.flatten()') $(printf '%s\n' "$compile_fun" | grep -c -F 'plan.warmUps')" "1 1"
 check "the probe's own empty activity is not compiled" \
   "$(printf '%s\n' "$compile_fun" | grep -c -F '!= LAB')" "1"
 check "the pin step compiles the apps" "$(printf '%s\n' "$pin_fun" | grep -c 'compileApps()')" "1"
@@ -887,9 +922,9 @@ check "a failed compile is recorded and does not stop the run" \
   "$(printf '%s\n' "$compile_fun" | grep -c -E 'throw|error\(|require\(|check\(')" "0"
 check "the compile log words are numbers only" \
   "$(printf '%s\n' "$compile_fun" | grep -c -E 'compile_apps=[$]|compile_failed=[$]')" "1"
-check "all eight arm plans run through the one ArmProbe" \
-  "$(grep -c -E 'ArmProbe\(this, shell, assets, automation, ArmPlan\.[A-Z]+, keep\)' \
-    "$(dirname "$arm_probe_kt")/EnergyProbeInstrumentation.kt") $(grep -c -E 'val [A-Z]+ = ArmPlan\(' "$plan_kt")" "8 8"
+check "all ten arm plans run through the one ArmProbe" \
+  "$(grep -c -E 'ArmProbe\(this, shell, assets, automation, ArmPlan\.[A-Z]+, keep(, onlyPass)?\)' \
+    "$(dirname "$arm_probe_kt")/EnergyProbeInstrumentation.kt") $(grep -c -E 'val [A-Z]+ = ArmPlan\(' "$plan_kt")" "10 10"
 
 # The scales are set from Kotlin, since Test Lab's shell refuses `settings` from `sh`.
 kt_dir="$here/../android/lab-energy/src/androidTest/java/dev/framebind/lab/energy"
@@ -910,7 +945,9 @@ check "the cleanup case restores the recorded scales and logs a read-back" \
 check "the logged scale words are numbers only" \
   "$(grep -o -E 'animation_(old|now)_(window|transition|animator)_x100=[$][a-z]+' "$arm_kt" | wc -l | tr -d ' ')" "6"
 check "the runner reads animations=keep and gives it to every arm probe" \
-  "$(grep -c -E 'ANIMATIONS_ARGUMENT|ArmPlan\.[A-Z]+, keep\)' "$kt_dir/EnergyProbeInstrumentation.kt")" "10"
+  "$(grep -c -E 'ANIMATIONS_ARGUMENT|ArmPlan\.[A-Z]+, keep\)' "$kt_dir/EnergyProbeInstrumentation.kt")" "11"
+check "pass=<n> runs one pass of probe 13, with the arm numbers of the whole run" \
+  "$(grep -c -F 'ArmPlan.THIRTEEN, keep, onlyPass)' "$kt_dir/EnergyProbeInstrumentation.kt") $(grep -c -F 'onlyPass == null || round == onlyPass' "$arm_kt")" "1 1"
 
 # Probe 10's Kotlin part (ProbeTen.kt) runs the scripts tested above.
 ten_kt="$kt_dir/ProbeTen.kt"

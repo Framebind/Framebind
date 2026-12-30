@@ -270,6 +270,20 @@ describe("the warm-up line of the report", () => {
     expect(loadArms(dir).length).toBe(1);
   });
 
+  test("names every warm-up of a run with several, in order, and the one that did not run", () => {
+    rmSync(join(dir, "00-warmup.txt"));
+    const record = (n: number, label: string, skipped: number) =>
+      writeFileSync(join(dir, `00-warmup-${n}.txt`), `label=${label}\nrequested_ms=12000\nwindow_ms=12003\nskipped=${skipped}\n`);
+    record(1, "Gfeed", 0);
+    record(2, "Cfeed", 1);
+    record(10, "Rtransition", 0);
+    expect(warmUpLine()).toEqual([
+      "warm-up before the first arm: Gfeed, Rtransition, 12 s each, not measured",
+      "! warm-up skipped (Cfeed): the first arm can read high",
+    ]);
+    for (const n of [1, 2, 10]) rmSync(join(dir, `00-warmup-${n}.txt`));
+  });
+
   test("a record that is not a number of milliseconds is read as not recorded", () => {
     warmUp("label=G\nrequested_ms=abc\nwindow_ms=\nskipped=0\n");
     expect(warmUpLine()).toEqual(["warm-up: not recorded in this run"]);

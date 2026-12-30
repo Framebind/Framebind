@@ -86,7 +86,8 @@ class MainActivity : ComponentActivity() {
         window.decorView.importantForAutofill =
             View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         val start = SecurityStart.resolve(intent.getStringExtra(StartScreen.EXTRA_OPEN))
-        setContent { App(this, start) }
+        val footer = StartScreen.showsFooter(intent.getStringExtra(StartScreen.EXTRA_FOOTER))
+        setContent { App(this, start, footer) }
     }
 }
 
@@ -101,7 +102,7 @@ private fun ComponentActivity.applyBars(dark: Boolean) {
 }
 
 @Composable
-private fun App(activity: ComponentActivity, start: Screen) {
+private fun App(activity: ComponentActivity, start: Screen, footer: Boolean) {
     val systemDark = isSystemInDarkTheme()
     var mode by remember { mutableStateOf(ThemeMode.SYSTEM) }
     val theme = ThemeChoice(mode, systemDark) { mode = it }
@@ -129,7 +130,7 @@ private fun App(activity: ComponentActivity, start: Screen) {
                                 update { it.selectTab(Tab.entries[index]) }
                             }
                         }
-                        FooterLine(activity.window)
+                        if (footer) FooterLine(activity.window)
                     }
                 }
                 when (nav.screen) {

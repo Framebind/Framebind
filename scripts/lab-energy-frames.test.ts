@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nameAt, parseSched, processThreads, threadHistories } from "./lab-energy-cpu.ts";
 import { formatCpuReport, loadCpuArms } from "./lab-energy-cpu-report.ts";
-import { frameStats, latencyFrames, parseFrameLines, parseLatency, parseTimestats } from "./lab-energy-frames.ts";
+import { appLayerStats, frameStats, latencyFrames, parseFrameLines, parseLatency, parseTimestatsLayers } from "./lab-energy-frames.ts";
 import { loadArms } from "./lab-energy-report.ts";
 import { buildSchedTrace, buildTrace, railSet, type SchedSpec } from "./lab-energy-test-support.ts";
 
@@ -69,15 +69,15 @@ describe("SurfaceFlinger's counts", () => {
     expect(result.medianIntervalMs).toBeCloseTo(125, 10);
   });
 
-  test("sums the timestats records of the package's layers", () => {
+  test("takes the timestats of the package's busiest layer, its records summed", () => {
     const text = [
       "layerName = dev.framebind.gallery/dev.framebind.gallery.MainActivity#123", "totalFrames = 300", "droppedFrames = 2",
-      "layerName = ab12 dev.framebind.gallery/dev.framebind.gallery.MainActivity#123", "totalFrames = 20", "droppedFrames = 0",
+      "layerName = dev.framebind.gallery/dev.framebind.gallery.MainActivity#123", "totalFrames = 20", "droppedFrames = 0",
       "layerName = VRI-dev.framebind.gallery/dev.framebind.gallery.MainActivity#9", "totalFrames = 5", "droppedFrames = 1",
       "layerName = dev.other/x#4", "totalFrames = 900", "droppedFrames = 9",
     ].join("\n");
-    expect(parseTimestats(text, "dev.framebind.gallery")).toEqual({ records: 3, totalFrames: 325, droppedFrames: 3 });
-    expect(parseTimestats(text, "dev.nothing")).toBeNull();
+    expect(appLayerStats(parseTimestatsLayers(text, "dev.framebind.gallery"))).toMatchObject({ records: 2, totalFrames: 320, droppedFrames: 2 });
+    expect(appLayerStats(parseTimestatsLayers(text, "dev.nothing"))).toBeNull();
   });
 });
 

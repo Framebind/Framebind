@@ -27,6 +27,12 @@ Widget firstPage(String route, AppState state) => switch (route) {
 
 bool pageOwnsFrame(String route) => route == sheetsRoute;
 
+const noFooter = '?footer=off';
+
+/// The page of a start route, which may end with [noFooter].
+String pageOf(String route) =>
+    route.endsWith(noFooter) ? route.substring(0, route.length - noFooter.length) : route;
+
 class FlutterTwinApp extends StatefulWidget {
   const FlutterTwinApp({super.key});
 
@@ -45,11 +51,12 @@ class _FlutterTwinAppState extends State<FlutterTwinApp> {
 
   Route<void> _firstRoute(String route) => MaterialPageRoute<void>(
     settings: const RouteSettings(name: Navigator.defaultRouteName),
-    builder: (_) => Scaffold(resizeToAvoidBottomInset: false, body: firstPage(route, _state)),
+    builder: (_) => Scaffold(resizeToAvoidBottomInset: false, body: firstPage(pageOf(route), _state)),
   );
 
   @override
   Widget build(BuildContext context) {
+    final start = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
     return ListenableBuilder(
       listenable: Listenable.merge([_state.themeMode, _state.reduceMotion]),
       builder: (context, _) => MaterialApp(
@@ -64,7 +71,8 @@ class _FlutterTwinAppState extends State<FlutterTwinApp> {
           data: MediaQuery.of(context).copyWith(disableAnimations: _state.reduceMotion.value),
           child: _Frame(
             navigator: navigator!,
-            ownsFrame: pageOwnsFrame(WidgetsBinding.instance.platformDispatcher.defaultRouteName),
+            ownsFrame: pageOwnsFrame(pageOf(start)),
+            footer: !start.endsWith(noFooter),
           ),
         ),
       ),
@@ -73,10 +81,11 @@ class _FlutterTwinAppState extends State<FlutterTwinApp> {
 }
 
 class _Frame extends StatelessWidget {
-  const _Frame({required this.navigator, required this.ownsFrame});
+  const _Frame({required this.navigator, required this.ownsFrame, required this.footer});
 
   final Widget navigator;
   final bool ownsFrame;
+  final bool footer;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +108,7 @@ class _Frame extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(child: navigator),
-                    const PageFooter(),
+                    if (footer) const PageFooter(),
                   ],
                 ),
               ),

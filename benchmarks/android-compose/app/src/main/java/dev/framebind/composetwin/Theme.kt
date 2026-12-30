@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
@@ -68,11 +69,21 @@ object AppTheme {
         @Composable @ReadOnlyComposable get() = LocalAppColors.current
 }
 
+/**
+ * Material 3's own setting: the first and last line of a text keep their whole line height. A
+ * [TextStyle] made by hand cuts it.
+ */
+private val WholeLines = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None,
+)
+
 internal fun style(t: TypeStyle) = TextStyle(
     fontFamily = FontFamily.Default,
     fontWeight = FontWeight(t.weight),
     fontSize = t.size.sp,
     lineHeight = t.lineHeight.em,
+    lineHeightStyle = WholeLines,
     letterSpacing = 0.sp,
 )
 

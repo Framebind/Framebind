@@ -5,6 +5,13 @@ import org.junit.Test
 
 class StartScreenTest {
     @Test
+    fun onlyOffHidesTheFooter() {
+        assertEquals(false, StartScreen.showsFooter("off"))
+        assertEquals(true, StartScreen.showsFooter("on"))
+        assertEquals(true, StartScreen.showsFooter(null))
+    }
+
+    @Test
     fun openFeedShowsTheFeed() {
         assertEquals(Screen.FEED, StartScreen.fromExtra("feed"))
     }

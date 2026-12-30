@@ -13,7 +13,7 @@ import {
   threadDeltas,
   threadUsage,
 } from "./lab-energy-cpu.ts";
-import { formatCpuReport, loadCpuArms } from "./lab-energy-cpu-report.ts";
+import { formatCpuReport, loadCpuArms, totalPssMb } from "./lab-energy-cpu-report.ts";
 import { loadArms } from "./lab-energy-report.ts";
 import { buildSchedTrace, buildTrace, railSet, type SchedSpec } from "./lab-energy-test-support.ts";
 
@@ -228,6 +228,10 @@ describe("the report of a run on disk", () => {
     { kind: "switch", ts: 2.0e9, cpu: 0, nextTid: 100, nextComm: "gallery-ui" },
     { kind: "switch", ts: 2.5e9, cpu: 0, nextTid: 0, nextComm: "swapper/0" },
   ], processes, threads));
+  // GF has two processes, whose memory counts together.
+  writeFileSync(join(folder, "arm-02-meminfo.txt"), "  TOTAL PSS:   102400   TOTAL RSS:  223001   TOTAL SWAP PSS:  1332\n");
+  writeFileSync(join(folder, "arm-03-meminfo.txt"), "  TOTAL PSS:   51200  TOTAL RSS: 9\n  TOTAL PSS:   10240  TOTAL RSS: 9\n");
+  writeFileSync(join(folder, "arm-04-meminfo.txt"), "No process found for: dev.framebind.gallery\n");
   const loaded = loadArms(dir);
   const cpuArms = loadCpuArms(loaded);
   const report = formatCpuReport(loaded, cpuArms, 3);
@@ -236,6 +240,13 @@ describe("the report of a run on disk", () => {
     expect(loaded.slice(0, 5).map((a) => a.kind)).toEqual(["floor", "fling", "feed", "feed", "rest"]);
     expect(loaded[4].warnings).toEqual([]);
     expect(loaded[2].warnings).toEqual([]);
+  });
+
+  test("prints the memory of the arms that have it", () => {
+    expect(report).toMatch(/ {2}G {12}n=1 {2}100\.0 \[100\.0 \.\. 100\.0\]/);
+    expect(report).toMatch(/ {2}GF {11}n=1 {2}60\.0 /);
+    expect(report).not.toMatch(/ {2}GF0 {10}n=1 {2}\d/);
+    expect(totalPssMb("")).toBeNull();
   });
 
   test("prints the floor and the CPU rails over it", () => {
@@ -274,8 +285,17 @@ describe("the report of a run on disk", () => {
     expect(loaded[6].warnings).toEqual([]);
   });
 
+  test("a failed arm is named and is in no median and no pair", () => {
+    expect(report).toContain("! 1 of 10 arms failed and are in no number below: 6 (Gsheets)");
+    expect(report).toMatch(/^Csheets n=1 /m);
+    expect(report).not.toMatch(/^Gsheets n=/m);
+    expect(report).not.toContain("Gsheets against Csheets");
+    const right = { ...loaded[5], warnings: [] };
+    expect(formatCpuReport([...loaded.slice(0, 5), right, ...loaded.slice(6)], cpuArms, 3)).toContain("Gsheets against Csheets");
+  });
+
   test("prints the screen pairs of probe 5 and the resting pairs of probe 6", () => {
-    for (const pair of ["S6 against rest", "S6r against S6", "S6p against S6r", "Gsheets against Csheets"]) {
+    for (const pair of ["S6 against rest", "S6r against S6", "S6p against S6r"]) {
       expect(report).toContain(pair);
     }
     // A pair is printed only when both of its apps have an arm.

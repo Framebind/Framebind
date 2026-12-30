@@ -17,10 +17,14 @@ class EnergyProbeInstrumentation : Instrumentation() {
     /** Argument `animations=keep` leaves the animation scales alone. */
     private var keepAnimationScales = false
 
+    /** Argument `pass=<n>` runs one pass of probe 13 alone, for a phone at hand. */
+    private var onlyPass: Int? = null
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         probe = arguments?.getString(PROBE_ARGUMENT) ?: PROBE_ONE
         keepAnimationScales = arguments?.getString(ANIMATIONS_ARGUMENT) == ANIMATIONS_KEEP
+        onlyPass = arguments?.getString(PASS_ARGUMENT)?.toInt()
         start()
     }
 
@@ -60,6 +64,12 @@ class EnergyProbeInstrumentation : Instrumentation() {
                     .let { it.cases() to it::cleanup }
             PROBE_TWELVE ->
                 ProbeTwelve(this, shell, assets, automation).let { it.cases() to it::cleanup }
+            PROBE_THIRTEEN ->
+                ArmProbe(this, shell, assets, automation, ArmPlan.THIRTEEN, keep, onlyPass)
+                    .let { it.cases() to it::cleanup }
+            PROBE_LOOK ->
+                ArmProbe(this, shell, assets, automation, ArmPlan.LOOK, keep)
+                    .let { it.cases() to it::cleanup }
             else -> ProbeOne(shell, assets).let { it.cases() to it::cleanup }
         }
         runner.run(cases, cleanup)
@@ -70,6 +80,7 @@ class EnergyProbeInstrumentation : Instrumentation() {
         const val PROBE_ARGUMENT = "probe"
         const val ANIMATIONS_ARGUMENT = "animations"
         const val ANIMATIONS_KEEP = "keep"
+        const val PASS_ARGUMENT = "pass"
         const val PROBE_ONE = "1"
         const val PROBE_TWO = "2"
         const val PROBE_THREE = "3"
@@ -82,5 +93,7 @@ class EnergyProbeInstrumentation : Instrumentation() {
         const val PROBE_TEN = "10"
         const val PROBE_ELEVEN = "11"
         const val PROBE_TWELVE = "12"
+        const val PROBE_THIRTEEN = "13"
+        const val PROBE_LOOK = "look"
     }
 }

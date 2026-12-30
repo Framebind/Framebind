@@ -22,13 +22,19 @@ class MainActivity : FlutterActivity() {
 
     /**
      * The string extra `open` (`feed`, `sheets`, `transition` or `controls`) starts Dart on that
-     * page alone.
+     * page alone. With `footer` = `off` that page has no footer, so that a power measurement does
+     * not pay for its numbers.
      */
-    override fun getInitialRoute(): String? =
-        intent.getStringExtra(EXTRA_OPEN)?.let { PAGE_ROUTES[it] } ?: super.getInitialRoute()
+    override fun getInitialRoute(): String? {
+        val page = intent.getStringExtra(EXTRA_OPEN)?.let { PAGE_ROUTES[it] }
+            ?: return super.getInitialRoute()
+        return if (intent.getStringExtra(EXTRA_FOOTER) == "off") page + NO_FOOTER else page
+    }
 
     private companion object {
         const val EXTRA_OPEN = "open"
+        const val EXTRA_FOOTER = "footer"
+        const val NO_FOOTER = "?footer=off"
         val PAGE_ROUTES = mapOf(
             "feed" to "/feed",
             "sheets" to "/sheets",
